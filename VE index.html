@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#7C3AED" />
+  <title>VibezEarn — Listen. Earn. Vibe.</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%237C3AED'/%3E%3Cpath d='M38 16v21.5a6.5 6.5 0 1 1-4-6V22l12-3v15.5a5.5 5.5 0 1 1-4-5.2V18.5L38 16z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://js.paystack.co/v2/inline.js"></script>
+  <style>
+    :root {
+      --bg: #090612; --card: #130d22; --border: rgba(139, 92, 246, 0.28);
+      --purple: #8b5cf6; --purple-dark: #7c3aed; --purple-soft: #c4b5fd;
+      --text: #f8f7ff; --muted: #9ca3af; --green: #34d399; --red: #f87171; --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .app-shell { max-width: 460px; margin: 0 auto; min-height: 100vh; background: var(--bg); }
+    .brand-wrap { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+    .brand-circle {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 12px rgba(124, 58, 237, 0.45);
+    }
+    .brand-circle-lg { width: 76px; height: 76px; box-shadow: 0 8px 28px rgba(124, 58, 237, 0.55); }
+    .brand-text { color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; line-height: 1; }
+    .brand-text-lg { font-size: 30px; margin-top: 14px; }
+
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 9999; background: #090612;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-sub { color: #c4b5fd; font-size: 13px; margin-top: 6px; letter-spacing: 0.4px; }
+    .splash-bar { width: 120px; height: 4px; border-radius: 999px; background: #2e1065; margin-top: 22px; overflow: hidden; }
+    .splash-bar-fill { width: 55%; height: 100%; background: #8b5cf6; border-radius: 999px; animation: slide 1s infinite ease-in-out; }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(220%); } }
+
+    header.topbar {
+      position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: rgba(9, 6, 18, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .role-badge {
+      font-size: 11px; font-weight: 700; text-transform: capitalize; padding: 5px 10px; border-radius: 999px;
+      background: rgba(124, 58, 237, 0.25); border: 1px solid rgba(139, 92, 246, 0.45); color: var(--purple-soft);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none;
+      border-radius: 12px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+      color: #fff; background: var(--purple-dark); white-space: nowrap;
+    }
+    .btn:hover { background: var(--purple); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+    .btn-ghost { background: rgba(139, 92, 246, 0.14); border: 1px solid var(--border); color: var(--purple-soft); }
+    .btn-link {
+      background: none; border: none; color: var(--purple-soft); font-size: 12px;
+      font-weight: 600; cursor: pointer; text-decoration: underline; padding: 2px 0;
+    }
+    .btn-green { background: #059669; }
+    .btn-red { background: #dc2626; }
+
+    .input, .select {
+      width: 100%; background: #090612; border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 14px; color: #fff; font-size: 14px; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--purple); }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap .input { padding-right: 44px; }
+    .pw-eye {
+      position: absolute; right: 10px; background: none; border: none; cursor: pointer;
+      font-size: 17px; line-height: 1; padding: 4px; color: var(--purple-soft);
+    }
+    .field { margin-bottom: 13px; }
+    .field-label { display: block; font-size: 12px; color: #d1d5db; margin-bottom: 6px; font-weight: 600; }
+
+    main.content { padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    .card-highlight { background: linear-gradient(135deg, #1d103c, #110922); border-color: rgba(139, 92, 246, 0.5); }
+    .section-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .purple-text { color: var(--purple-soft); }
+    .green-text { color: var(--green); }
+    .red-text { color: var(--red); }
+
+    .alert {
+      border-radius: 12px; padding: 10px 13px; font-size: 12px; margin-bottom: 14px;
+      border: 1px solid var(--border); background: rgba(88, 28, 135, 0.35); color: #e9d5ff;
+    }
+    .alert-error { background: rgba(127, 29, 29, 0.45); border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+    .alert-success { background: rgba(6, 78, 59, 0.5); border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+
+    .tabs-2, .tabs-3 {
+      display: grid; gap: 5px; background: var(--card); border: 1px solid var(--border);
+      padding: 4px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .tabs-2 { grid-template-columns: 1fr 1fr; }
+    .tabs-3 { grid-template-columns: repeat(3, 1fr); }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 9px 4px; font-size: 12px; font-weight: 700; border-radius: 10px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--purple-dark); color: #fff; }
+
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .role-option {
+      background: #090612; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; text-align: left; cursor: pointer; color: #fff;
+    }
+    .role-option.selected { border-color: var(--purple); background: rgba(124, 58, 237, 0.25); }
+
+    .song-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; margin-bottom: 10px; text-align: left; color: #fff; cursor: pointer;
+    }
+    .song-row.active { border-color: var(--purple); background: rgba(124, 58, 237, 0.2); }
+    .song-cover {
+      width: 48px; height: 48px; border-radius: 12px; object-fit: cover;
+      background: linear-gradient(135deg, #2e1065, #5b21b6);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+    }
+    .song-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .song-title {
+      display: block; font-size: 14px; font-weight: 700; line-height: 1.3; color: #ffffff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .song-artist {
+      display: block; font-size: 12px; line-height: 1.3; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .song-listens { display: block; font-size: 11px; line-height: 1.2; color: var(--purple-soft); }
+
+    .badge { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; flex-shrink: 0; white-space: nowrap; }
+    .badge-purple { background: rgba(139, 92, 246, 0.22); color: var(--purple-soft); }
+    .badge-green { background: rgba(6, 78, 59, 0.7); color: var(--green); }
+    .badge-amber { background: rgba(120, 53, 15, 0.65); color: var(--amber); }
+
+    .player-top { display: flex; align-items: center; gap: 12px; }
+    .player-timer { font-size: 12px; font-weight: 700; color: var(--purple-soft); flex-shrink: 0; white-space: nowrap; }
+    .play-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--purple-dark);
+      color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.45);
+    }
+    .progress-track { width: 100%; height: 8px; border-radius: 999px; background: #2e1065; overflow: hidden; margin-top: 12px; }
+    .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #8b5cf6, #d946ef); transition: width 0.25s linear; }
+    .player-footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-top: 8px; gap: 8px; }
+
+    .pkg-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #090612; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; color: #fff; cursor: pointer; margin-top: 8px; text-align: left;
+    }
+    .pkg-btn:hover { border-color: var(--purple); }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 460px; z-index: 60;
+      background: rgba(17, 11, 32, 0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 10px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--purple); }
+    .nav-icon { font-size: 17px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="splash-screen">
+    <div class="brand-circle brand-circle-lg">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+        <path d="M9 18V5l12-2v13" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="6" cy="18" r="3" fill="#ffffff"/>
+        <circle cx="18" cy="16" r="3" fill="#ffffff"/>
+      </svg>
+    </div>
+    <div class="brand-text brand-text-lg">VibezEarn</div>
+    <div class="splash-sub">Listen. Earn. Vibe.</div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap" onclick="navigate('feed')">
+        <span class="brand-circle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M9 18V5l12-2v13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6" cy="18" r="3" fill="#ffffff"/>
+            <circle cx="18" cy="16" r="3" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="brand-text">VibezEarn</span>
+      </div>
+      <div class="header-actions" id="header-actions"></div>
+    </header>
+    <main class="content" id="app-content"></main>
+  </div>
+
+  <nav class="bottom-nav hidden" id="bottom-nav"></nav>
+
+  <script>
+    const SUPABASE_URL = "https://qofltghgtwusqhchbpwx.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_6YwNHRWgM80dAkh3_7hDHw_g2gRPjnF";
+    const PAYSTACK_KEY = "pk_live_85ffe733d83f5330ef9bd81bd6664d710597429a";
+
+    const safeFetch = async (url, options = {}) => {
+      if (!navigator.onLine) {
+        throw new Error('Check internet connection');
+      }
+      const headers = new Headers(options.headers || {});
+      if (SUPABASE_KEY.startsWith('sb_publishable_') && headers.get('Authorization') === 'Bearer ' + SUPABASE_KEY) {
+        headers.delete('Authorization');
+      }
+      try {
+        return await fetch(url, { ...options, headers, mode: 'cors' });
+      } catch (_err) {
+        throw new Error('Check internet connection');
+      }
+    };
+
+    const sb = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          },
+          global: { fetch: safeFetch }
+        })
+      : null;
+
+    const PROMO_PACKAGES = [
+      { id: 'starter', name: 'Starter', price: 2000, listens: 100, listenersTotal: 850, artistTotal: 150, ownerTotal: 1000 },
+      { id: 'booster', name: 'Booster', price: 5000, listens: 250, listenersTotal: 2125, artistTotal: 375, ownerTotal: 2500 },
+      { id: 'pro', name: 'Pro', price: 10000, listens: 500, listenersTotal: 4250, artistTotal: 750, ownerTotal: 5000 }
+    ];
+
+    const NIGERIAN_BANKS = [
+      'OPay Digital Services', 'Access Bank', 'First Bank of Nigeria',
+      'GTBank (Guaranty Trust Bank)', 'Kuda Microfinance Bank',
+      'Moniepoint MFB', 'PalmPay', 'UBA (United Bank for Africa)', 'Zenith Bank'
+    ];
+
+    const state = {
+      view: 'feed',
+      authMode: 'login',       // 'login' | 'signup' | 'forgot' | 'reset'
+      authBusy: false,
+      authEmail: '',
+      showLoginPw: false,
+      showSignupPw: false,
+      showResetPw: false,
+      loginForm: { email: '', password: '' },
+      forgotEmail: '',
+      resetPw: '',
+      signupRole: 'listener',
+      signupForm: { name: '', email: '', password: '' },
+      adminTab: 'songs',
+      loading: true,
+      user: null,
+      songs: [],
+      earnedSongIds: new Set(),
+      activeSong: null,
+      mySongs: [],
+      myListens: [],
+      withdrawals: [],
+      adminData: { songs: [], withdrawals: [], users: [], ownerRevenue: 0 },
+      banner: null,
+      player: {
+        playing: false, elapsed: 0, maxWatched: 0, claiming: false,
+        mutedWarning: false, statusMsg: '', timerId: null, audio: new Audio()
+      }
+    };
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function formatNaira(amount) {
+      return '₦' + Number(amount || 0).toLocaleString('en-NG', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      });
+    }
+
+    function isNetworkError(err) {
+      if (!navigator.onLine) return true;
+      const msg = String(err?.message || err || '').toLowerCase();
+      return (
+        msg.includes('failed to fetch') ||
+        msg.includes('networkerror') ||
+        msg.includes('load failed') ||
+        msg.includes('network request failed') ||
+        msg.includes('check internet connection') ||
+        err?.name === 'AuthRetryableFetchError'
+      );
+    }
+
+    function formatError(err, fallback = 'Something went wrong. Please try again.') {
+      if (isNetworkError(err)) return 'Check internet connection';
+      return err?.message || fallback;
+    }
+
+    function setBanner(text, type = 'info') {
+      state.banner = text ? { text, type } : null;
+      render();
+    }
+
+    function togglePasswordVisibility(which) {
+      if (which === 'login') {
+        syncLoginFields();
+        state.showLoginPw = !state.showLoginPw;
+      } else if (which === 'signup') {
+        syncSignupFields();
+        state.showSignupPw = !state.showSignupPw;
+      } else {
+        const el = document.getElementById('reset-password');
+        if (el) state.resetPw = el.value;
+        state.showResetPw = !state.showResetPw;
+      }
+      render();
+    }
+
+    function renderSongCover(song) {
+      if (song.cover_url) {
+        return `<img class="song-cover" src="${esc(song.cover_url)}" alt="${esc(song.title)}" />`;
+      }
+      return `
+        <div class="song-cover">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M9 18V5l12-2v13" stroke="#c4b5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6" cy="18" r="3" fill="#c4b5fd"/>
+            <circle cx="18" cy="16" r="3" fill="#c4b5fd"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    async function ensureUserProfile(authUser, fallbackName, fallbackRole) {
+      if (!authUser) return null;
+
+      try {
+        const { data: existingRows } = await sb
+          .from('vibezearn_users')
+          .select('*')
+          .eq('id', authUser.id)
+          .limit(1);
+
+        if (existingRows && existingRows[0]) {
+          return existingRows[0];
+        }
+      } catch (_e) {}
+
+      const name = (fallbackName || authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'VibezEarn User').trim();
+      const role = fallbackRole || authUser.user_metadata?.role || 'listener';
+
+      try {
+        let res = await sb
+          .from('vibezearn_users')
+          .upsert({
+            id: authUser.id,
+            name,
+            role,
+            balance_earnings: 0,
+            balance_promo: 0
+          }, { onConflict: 'id' })
+          .select();
+
+        if (res.error) {
+          res = await sb
+            .from('vibezearn_users')
+            .upsert({
+              id: authUser.id,
+              name,
+              role,
+              phone: 'u_' + authUser.id.slice(0, 12),
+              password: 'auth_user',
+              balance_earnings: 0,
+              balance_promo: 0
+            }, { onConflict: 'id' })
+            .select();
+        }
+
+        if (res.data && res.data[0]) {
+          return res.data[0];
+        }
+      } catch (_e) {}
+
+      return {
+        id: authUser.id,
+        name,
+        role,
+        balance_earnings: 0,
+        balance_promo: 0
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      setTimeout(() => {
+        const splash = document.getElementById('splash-screen');
+        if (splash) splash.classList.add('hidden');
+      }, 1500);
+
+      setupAudioListeners();
+
+      if (!sb) {
+        state.loading = false;
+        setBanner('Check internet connection', 'error');
+        return;
+      }
+
+      try {
+        const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+        const isRecoveryUrl = hashParams.get('type') === 'recovery' || window.location.search.includes('type=recovery');
+
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.user) {
+          state.authEmail = session.user.email || '';
+          state.user = await ensureUserProfile(session.user);
+        }
+
+        if (isRecoveryUrl) {
+          state.view = 'auth';
+          state.authMode = 'reset';
+        }
+
+        sb.auth.onAuthStateChange(async (event, newSession) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            state.view = 'auth';
+            state.authMode = 'reset';
+            state.banner = { type: 'info', text: 'Enter your new password below.' };
+            render();
+            return;
+          }
+          if (state.authBusy) return;
+          if (newSession?.user) {
+            state.authEmail = newSession.user.email || '';
+            if (!state.user || state.user.id !== newSession.user.id) {
+              state.user = await ensureUserProfile(newSession.user);
+              if (state.view === 'auth' && state.authMode !== 'reset') state.view = 'feed';
+              await loadFeedData();
+              render();
+            }
+          }
+        });
+
+        await loadFeedData();
+      } catch (err) {
+        if (isNetworkError(err)) {
+          state.banner = { type: 'error', text: 'Check internet connection' };
+        }
+      } finally {
+        state.loading = false;
+        render();
+      }
+    });
+
+    async function refreshUserFromDb() {
+      if (!state.user || !sb) return;
+      try {
+        const { data, error } = await sb
+          .from('vibezearn_users')
+          .select('*')
+          .eq('id', state.user.id)
+          .limit(1);
+
+        if (!error && data && data[0]) {
+          state.user = data[0];
+        }
+
+        const { data: listens } = await sb
+          .from('vibezearn_listens')
+          .select('song_id')
+          .eq('user_id', state.user.id);
+
+        state.earnedSongIds = new Set((listens || []).map(l => l.song_id));
+      } catch (_e) {}
+    }
+
+    async function loadFeedData() {
+      if (!sb) return;
+      if (state.user) await refreshUserFromDb();
+
+      try {
+        const { data: songs, error } = await sb
+          .from('vibezearn_songs')
+          .select('*')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          state.songs = [];
+          return;
+        }
+
+        state.songs = songs || [];
+        if (state.songs.length > 0 && !state.songs.some(s => s.id === state.activeSong?.id)) {
+          selectSong(state.songs[0], false);
+        } else if (state.songs.length === 0) {
+          state.activeSong = null;
+        }
+      } catch (_e) {
+        state.songs = [];
+      }
+    }
+
+    async function navigate(view) {
+      state.banner = null;
+      state.view = view;
+      if (view === 'auth' && state.authMode === 'forgot') {
+        state.authMode = 'login';
+      }
+
+      if (!sb) {
+        return setBanner('Check internet connection', 'error');
+      }
+
+      try {
+        if (view === 'feed') {
+          await loadFeedData();
+        } else if (view === 'wallet' && state.user) {
+          await refreshUserFromDb();
+          const { data: listens } = await sb
+            .from('vibezearn_listens')
+            .select('*, vibezearn_songs(title, artist_name)')
+            .eq('user_id', state.user.id)
+            .order('created_at', { ascending: false })
+            .limit(30);
+          state.myListens = listens || [];
+        } else if (view === 'withdraw' && state.user) {
+          await refreshUserFromDb();
+          const { data: rows } = await sb
+            .from('vibezearn_withdrawals')
+            .select('*')
+            .eq('user_id', state.user.id)
+            .order('created_at', { ascending: false });
+          state.withdrawals = rows || [];
+        } else if (view === 'upload' && state.user) {
+          await refreshUserFromDb();
+          const { data: rows } = await sb
+            .from('vibezearn_songs')
+            .select('*')
+            .eq('artist_id', state.user.id)
+            .order('created_at', { ascending: false });
+          state.mySongs = rows || [];
+        } else if (view === 'admin' && state.user?.role === 'admin') {
+          await loadAdminData();
+        }
+      } catch (err) {
+        if (isNetworkError(err)) {
+          return setBanner('Check internet connection', 'error');
+        }
+      }
+
+      render();
+    }
+
+    function syncLoginFields() {
+      const e = document.getElementById('login-email');
+      const pw = document.getElementById('login-password');
+      if (e) state.loginForm.email = e.value;
+      if (pw) state.loginForm.password = pw.value;
+    }
+
+    function syncSignupFields() {
+      const n = document.getElementById('signup-name');
+      const e = document.getElementById('signup-email');
+      const pw = document.getElementById('signup-password');
+      if (n) state.signupForm.name = n.value;
+      if (e) state.signupForm.email = e.value;
+      if (pw) state.signupForm.password = pw.value;
+    }
+
+    // SUPABASE AUTH ONLY — SIGN UP
+    async function handleSignup(e) {
+      e.preventDefault();
+      if (state.authBusy) return;
+      syncSignupFields();
+
+      if (!sb || !navigator.onLine) {
+        return setBanner('Check internet connection', 'error');
+      }
+
+      const name = state.signupForm.name.trim();
+      const email = state.signupForm.email.trim().toLowerCase();
+      const password = state.signupForm.password;
+
+      if (!name || !email || password.length < 6) {
+        return setBanner('Enter your full name, valid email, and password (min 6 chars).', 'error');
+      }
+
+      state.authBusy = true;
+      state.banner = null;
+      render();
+
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { name, role: state.signupRole } }
+        });
+
+        const msg = String(error?.message || '').toLowerCase();
+        const emailAlreadyExists =
+          msg.includes('already registered') ||
+          msg.includes('already exists') ||
+          msg.includes('already been registered') ||
+          (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+
+        if (emailAlreadyExists) {
+          state.authBusy = false;
+          state.loginForm.email = email;
+          state.loginForm.password = '';
+          state.authMode = 'login';
+          return setBanner('Account already exists, please Login', 'info');
+        }
+
+        if (error) {
+          state.authBusy = false;
+          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
+          return setBanner(error.message, 'error');
+        }
+
+        const authUser = data?.user;
+        if (!authUser) {
+          state.authBusy = false;
+          return setBanner('Could not create account. Please try again.', 'error');
+        }
+
+        // Ensure active session immediately after Sign Up
+        if (!data.session) {
+          const signInRes = await sb.auth.signInWithPassword({ email, password });
+          if (signInRes.error) {
+            state.authBusy = false;
+            if (isNetworkError(signInRes.error)) return setBanner('Check internet connection', 'error');
+            state.loginForm.email = email;
+            state.authMode = 'login';
+            return setBanner(signInRes.error.message, 'info');
+          }
+        }
+
+        const profile = await ensureUserProfile(authUser, name, state.signupRole);
+
+        state.authEmail = email;
+        state.user = profile;
+        state.earnedSongIds = new Set();
+        state.signupForm = { name: '', email: '', password: '' };
+        state.authBusy = false;
+        state.view = 'feed';
+        state.banner = { type: 'success', text: 'Account created! Welcome to VibezEarn.' };
+        render();
+        void loadFeedData().then(() => render());
+      } catch (err) {
+        state.authBusy = false;
+        setBanner(formatError(err, 'Could not create account.'), 'error');
+      }
+    }
+
+    // SUPABASE AUTH ONLY — LOGIN
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (state.authBusy) return;
+      syncLoginFields();
+
+      if (!sb || !navigator.onLine) {
+        return setBanner('Check internet connection', 'error');
+      }
+
+      const email = state.loginForm.email.trim().toLowerCase();
+      const password = state.loginForm.password;
+
+      if (!email || !password) {
+        return setBanner('Enter your email and password.', 'error');
+      }
+
+      state.authBusy = true;
+      state.banner = null;
+      render();
+
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          state.authBusy = false;
+          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
+          const msg = String(error.message || '').toLowerCase();
+          if (msg.includes('invalid login credentials')) {
+            return setBanner('Invalid email or password.', 'error');
+          }
+          return setBanner(error.message, 'error');
+        }
+
+        const authUser = data?.user;
+        if (!authUser) {
+          state.authBusy = false;
+          return setBanner('Invalid email or password.', 'error');
+        }
+
+        const profile = await ensureUserProfile(authUser);
+
+        state.authEmail = authUser.email || email;
+        state.user = profile;
+        state.loginForm = { email: '', password: '' };
+        state.authBusy = false;
+        state.view = 'feed';
+        state.banner = { type: 'success', text: 'Logged in successfully!' };
+        render();
+        void loadFeedData().then(() => render());
+      } catch (err) {
+        state.authBusy = false;
+        setBanner(formatError(err, 'Login failed. Please try again.'), 'error');
+      }
+    }
+
+    // FORGOT PASSWORD — SEND RESET LINK
+    function openForgotPassword() {
+      syncLoginFields();
+      state.forgotEmail = state.loginForm.email || '';
+      state.authMode = 'forgot';
+      state.banner = null;
+      render();
+    }
+
+    async function handleForgotPassword(e) {
+      e.preventDefault();
+      if (state.authBusy) return;
+
+      if (!sb || !navigator.onLine) {
+        return setBanner('Check internet connection', 'error');
+      }
+
+      const emailInput = document.getElementById('forgot-email');
+      const email = (emailInput ? emailInput.value : state.forgotEmail).trim().toLowerCase();
+      state.forgotEmail = email;
+
+      if (!email) {
+        return setBanner('Enter your email address.', 'error');
+      }
+
+      state.authBusy = true;
+      state.banner = null;
+      render();
+
+      try {
+        const redirectTo = window.location.href.split('#')[0].split('?')[0];
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+        state.authBusy = false;
+
+        if (error) {
+          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
+          return setBanner(error.message, 'error');
+        }
+
+        state.loginForm.email = email;
+        state.authMode = 'login';
+        setBanner(`Password reset link sent to ${email}. Check your inbox or spam folder.`, 'success');
+      } catch (err) {
+        state.authBusy = false;
+        setBanner(formatError(err, 'Could not send reset link.'), 'error');
+      }
+    }
+
+    // SAVE NEW PASSWORD AFTER CLICKING RESET LINK
+    async function handleSaveNewPassword(e) {
+      e.preventDefault();
+      if (state.authBusy) return;
+
+      const pwInput = document.getElementById('reset-password');
+      const newPassword = pwInput ? pwInput.value : state.resetPw;
+      state.resetPw = newPassword;
+
+      if (!newPassword || newPassword.length < 6) {
+        return setBanner('Password must be at least 6 characters.', 'error');
+      }
+
+      state.authBusy = true;
+      state.banner = null;
+      render();
+
+      try {
+        const { data, error } = await sb.auth.updateUser({ password: newPassword });
+        state.authBusy = false;
+
+        if (error) {
+          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
+          return setBanner(error.message, 'error');
+        }
+
+        if (data?.user) {
+          state.authEmail = data.user.email || '';
+          state.user = await ensureUserProfile(data.user);
+        }
+
+        window.history.replaceState({}, document.title, window.location.pathname);
+        state.resetPw = '';
+        state.view = 'feed';
+        state.authMode = 'login';
+        await loadFeedData();
+        setBanner('Password updated! You are now logged in.', 'success');
+      } catch (err) {
+        state.authBusy = false;
+        setBanner(formatError(err, 'Could not update password.'), 'error');
+      }
+    }
+
+    async function handleLogout() {
+      stopPlayer();
+      if (sb) {
+        try { await sb.auth.signOut(); } catch (_e) {}
+      }
+      state.user = null;
+      state.authEmail = '';
+      state.earnedSongIds = new Set();
+      state.view = 'auth';
+      state.authMode = 'login';
+      state.banner = null;
+      render();
+    }
+
+    function setupAudioListeners() {
+      const audio = state.player.audio;
+      audio.addEventListener('seeking', () => {
+        if (audio.currentTime > state.player.maxWatched + 1.5) {
+          audio.currentTime = state.player.maxWatched;
+          state.player.statusMsg = 'Skipping forward is disabled while earning.';
+          updatePlayerUI();
+        }
+      });
+      audio.addEventListener('volumechange', () => {
+        if (audio.muted || audio.volume === 0) {
+          audio.pause();
+          state.player.playing = false;
+          state.player.mutedWarning = true;
+          clearPlayerTimer();
+          updatePlayerUI();
+        }
+      });
+      audio.addEventListener('ended', () => {
+        state.player.playing = false;
+        clearPlayerTimer();
+        updatePlayerUI();
+      });
+    }
+
+    function clearPlayerTimer() {
+      if (state.player.timerId) {
+        clearInterval(state.player.timerId);
+        state.player.timerId = null;
+      }
+    }
+
+    function stopPlayer() {
+      clearPlayerTimer();
+      state.player.audio.pause();
+      state.player.playing = false;
+    }
+
+    function selectSongById(id) {
+      const found = state.songs.find(s => String(s.id) === String(id));
+      if (found) selectSong(found, true);
+    }
+
+    function selectSong(song, shouldRender = true) {
+      stopPlayer();
+      state.activeSong = song;
+      state.player.elapsed = 0;
+      state.player.maxWatched = 0;
+      state.player.claiming = false;
+      state.player.mutedWarning = false;
+      state.player.statusMsg = '';
+      state.player.audio.src = song.audio_url;
+      state.player.audio.currentTime = 0;
+      if (shouldRender) render();
+    }
+
+    async function togglePlay() {
+      if (!state.activeSong) return;
+      const audio = state.player.audio;
+
+      if (state.player.playing) {
+        audio.pause();
+        state.player.playing = false;
+        clearPlayerTimer();
+        updatePlayerUI();
+        return;
+      }
+
+      if (audio.muted || audio.volume === 0) {
+        audio.muted = false;
+        audio.volume = 1;
+      }
+
+      try {
+        await audio.play();
+        state.player.playing = true;
+        state.player.mutedWarning = false;
+
+        clearPlayerTimer();
+        state.player.timerId = setInterval(async () => {
+          if (audio.muted || audio.volume === 0) {
+            audio.pause();
+            state.player.playing = false;
+            state.player.mutedWarning = true;
+            clearPlayerTimer();
+            updatePlayerUI();
+            return;
+          }
+          if (!audio.paused) {
+            state.player.maxWatched = Math.max(state.player.maxWatched, audio.currentTime);
+            if (state.player.elapsed < 45) {
+              state.player.elapsed += 1;
+              updatePlayerUI();
+            }
+            if (
+              state.player.elapsed >= 45 &&
+              state.user?.role === 'listener' &&
+              !state.earnedSongIds.has(state.activeSong.id) &&
+              !state.player.claiming
+            ) {
+              await claimRealListen();
+            }
+          }
+        }, 1000);
+      } catch (_err) {
+        state.player.statusMsg = 'Could not play audio URL. Check song audio link.';
+      }
+      updatePlayerUI();
+    }
+
+    async function claimRealListen() {
+      state.player.claiming = true;
+      const song = state.activeSong;
+
+      try {
+        const { data: existingListens, error: checkErr } = await sb
+          .from('vibezearn_listens')
+          .select('id')
+          .eq('user_id', state.user.id)
+          .eq('song_id', song.id)
+          .limit(1);
+
+        if (checkErr) throw checkErr;
+        if (existingListens && existingListens.length > 0) {
+          state.earnedSongIds.add(song.id);
+          state.player.claiming = false;
+          state.player.statusMsg = 'You already earned from this song.';
+          updatePlayerUI();
+          return;
+        }
+
+        const { data: freshSong, error: songErr } = await sb
+          .from('vibezearn_songs').select('*').eq('id', song.id).single();
+
+        if (songErr) throw songErr;
+        if (Number(freshSong.listens_remaining || 0) <= 0) {
+          state.player.claiming = false;
+          state.player.statusMsg = 'No promoted listens remaining on this song.';
+          updatePlayerUI();
+          return;
+        }
+
+        const { error: listenErr } = await sb.from('vibezearn_listens').insert({
+          user_id: state.user.id,
+          song_id: song.id
+        });
+        if (listenErr) throw listenErr;
+
+        const { data: listenerRow, error: lFetchErr } = await sb
+          .from('vibezearn_users').select('balance_earnings').eq('id', state.user.id).single();
+        if (lFetchErr) throw lFetchErr;
+
+        const { error: lUpdErr } = await sb
+          .from('vibezearn_users')
+          .update({ balance_earnings: Number(listenerRow.balance_earnings || 0) + 8.50 })
+          .eq('id', state.user.id);
+        if (lUpdErr) throw lUpdErr;
+
+        if (freshSong.artist_id) {
+          const { data: artistRows } = await sb
+            .from('vibezearn_users').select('balance_earnings, balance_promo').eq('id', freshSong.artist_id).limit(1);
+
+          const artistRow = artistRows && artistRows[0];
+          if (artistRow) {
+            await sb.from('vibezearn_users').update({
+              balance_earnings: Number(artistRow.balance_earnings || 0) + 1.50,
+              balance_promo: Math.max(0, Number(artistRow.balance_promo || 0) - 20)
+            }).eq('id', freshSong.artist_id);
+          }
+        }
+
+        await sb.from('vibezearn_songs').update({
+          listens_remaining: Math.max(0, Number(freshSong.listens_remaining || 0) - 1),
+          total_listens: Number(freshSong.total_listens || 0) + 1
+        }).eq('id', song.id);
+
+        state.earnedSongIds.add(song.id);
+        await loadFeedData();
+        state.player.statusMsg = '₦8.50 added to your Earnings Wallet!';
+      } catch (err) {
+        state.player.statusMsg = formatError(err, 'Could not record listen.');
+      } finally {
+        state.player.claiming = false;
+        render();
+      }
+    }
+
+    function updatePlayerUI() {
+      const elBtn = document.getElementById('player-play-btn');
+      const elTime = document.getElementById('player-timer');
+      const elFill = document.getElementById('player-progress');
+      const elPct = document.getElementById('player-pct');
+      const elWarn = document.getElementById('player-mute-warn');
+      const elMsg = document.getElementById('player-status-msg');
+      if (!elBtn) return;
+
+      const pct = Math.min(100, Math.round((state.player.elapsed / 45) * 100));
+      elBtn.textContent = state.player.playing ? '❚❚' : '▶';
+      elTime.textContent = `${state.player.elapsed}s / 45s`;
+      elFill.style.width = `${pct}%`;
+      elPct.textContent = `${pct}%`;
+
+      elWarn.classList.toggle('hidden', !state.player.mutedWarning);
+      if (state.player.statusMsg) {
+        elMsg.textContent = state.player.statusMsg;
+        elMsg.classList.remove('hidden');
+      } else {
+        elMsg.classList.add('hidden');
+      }
+    }
+
+    async function handleUploadSong(e) {
+      e.preventDefault();
+      const title = document.getElementById('song-title').value.trim();
+      const artistName = document.getElementById('song-artist').value.trim() || state.user.name;
+      const audioUrlInput = document.getElementById('song-audio-url').value.trim();
+      const audioFile = document.getElementById('song-audio').files[0];
+      const coverFile = document.getElementById('song-cover').files[0];
+
+      const btn = document.getElementById('upload-btn');
+      btn.disabled = true;
+      btn.textContent = 'Uploading...';
+
+      try {
+        let finalAudioUrl = audioUrlInput;
+        if (!finalAudioUrl && audioFile) {
+          const audioPath = `audio/${state.user.id}/${Date.now()}_${audioFile.name}`;
+          const { error: audioErr } = await sb.storage.from('vibezearn-media').upload(audioPath, audioFile);
+          if (audioErr) throw new Error('Storage upload failed: ' + audioErr.message);
+          finalAudioUrl = sb.storage.from('vibezearn-media').getPublicUrl(audioPath).data.publicUrl;
+        }
+        if (!finalAudioUrl) throw new Error('Please choose an audio file or paste an MP3 audio URL.');
+
+        let finalCoverUrl = null;
+        if (coverFile) {
+          const coverPath = `covers/${state.user.id}/${Date.now()}_${coverFile.name}`;
+          const { error: covErr } = await sb.storage.from('vibezearn-media').upload(coverPath, coverFile);
+          if (!covErr) finalCoverUrl = sb.storage.from('vibezearn-media').getPublicUrl(coverPath).data.publicUrl;
+        }
+
+        const { error: insErr } = await sb.from('vibezearn_songs').insert({
+          artist_id: state.user.id,
+          title,
+          artist_name: artistName,
+          audio_url: finalAudioUrl,
+          cover_url: finalCoverUrl,
+          status: 'pending',
+          listens_remaining: 0,
+          total_listens: 0
+        });
+        if (insErr) throw insErr;
+
+        await navigate('upload');
+        setBanner('Song uploaded with status PENDING! Buy a promotion package below.', 'success');
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Upload Song';
+        setBanner(formatError(err), 'error');
+      }
+    }
+
+    function payForPromotion(songId, packageId) {
+      const pkg = PROMO_PACKAGES.find(p => p.id === packageId);
+      if (!pkg) return;
+
+      const reference = `VE_${Date.now()}_${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      const paystack = new PaystackPop();
+
+      paystack.newTransaction({
+        key: PAYSTACK_KEY,
+        email: state.authEmail || 'artist@vibezearn.app',
+        amount: pkg.price * 100,
+        currency: 'NGN',
+        ref: reference,
+        channels: ['card', 'bank_transfer', 'bank', 'mobile_money', 'ussd'],
+        metadata: { artist_id: state.user.id, song_id: songId, package_id: pkg.id, listens: pkg.listens },
+        onSuccess: async () => {
+          try {
+            const { data: songRow, error: sErr } = await sb
+              .from('vibezearn_songs').select('listens_remaining').eq('id', songId).single();
+            if (sErr) throw sErr;
+
+            const { error: updSongErr } = await sb
+              .from('vibezearn_songs')
+              .update({ listens_remaining: Number(songRow.listens_remaining || 0) + pkg.listens })
+              .eq('id', songId);
+            if (updSongErr) throw updSongErr;
+
+            const { data: artistRow, error: aErr } = await sb
+              .from('vibezearn_users').select('balance_promo').eq('id', state.user.id).single();
+            if (aErr) throw aErr;
+
+            const { error: updUserErr } = await sb
+              .from('vibezearn_users')
+              .update({ balance_promo: Number(artistRow.balance_promo || 0) + pkg.price })
+              .eq('id', state.user.id);
+            if (updUserErr) throw updUserErr;
+
+            await navigate('upload');
+            setBanner(`Paystack payment successful! +${pkg.listens} listens added.`, 'success');
+          } catch (err) {
+            setBanner(formatError(err), 'error');
+          }
+        },
+        onCancel: () => setBanner('Payment cancelled.', 'info')
+      });
+    }
+
+    async function handleWithdraw(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('w-amount').value);
+      const bank = document.getElementById('w-bank').value;
+      const accountNumber = document.getElementById('w-acc-num').value.trim();
+      const accountName = document.getElementById('w-acc-name').value.trim();
+
+      if (amount < 1000) return setBanner('Minimum withdrawal is ₦1,000.', 'error');
+
+      try {
+        await refreshUserFromDb();
+        if (Number(state.user.balance_earnings || 0) < amount) {
+          return setBanner('Insufficient Earnings Balance. Promotion balance cannot be withdrawn.', 'error');
+        }
+
+        const nUser = state.user.name.toLowerCase().replace(/\s+/g, ' ').trim();
+        const nAcc = accountName.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (!nAcc.includes(nUser) && !nUser.includes(nAcc)) {
+          return setBanner(`Account name (${accountName}) must match your VibezEarn name (${state.user.name}).`, 'error');
+        }
+
+        const { error: wErr } = await sb.from('vibezearn_withdrawals').insert({
+          user_id: state.user.id, amount, account_name: accountName,
+          account_number: accountNumber, bank, status: 'pending'
+        });
+        if (wErr) throw wErr;
+
+        const { error: balErr } = await sb
+          .from('vibezearn_users')
+          .update({ balance_earnings: Number(state.user.balance_earnings) - amount })
+          .eq('id', state.user.id);
+        if (balErr) throw balErr;
+
+        await navigate('withdraw');
+        setBanner('Withdrawal submitted! Awaiting Admin approval.', 'success');
+      } catch (err) {
+        setBanner(formatError(err), 'error');
+      }
+    }
+
+    async function loadAdminData() {
+      const [{ data: s }, { data: w }, { data: u }, { count }] = await Promise.all([
+        sb.from('vibezearn_songs').select('*').order('created_at', { ascending: false }),
+        sb.from('vibezearn_withdrawals').select('*, vibezearn_users(name, role)').order('created_at', { ascending: false }),
+        sb.from('vibezearn_users').select('*').order('created_at', { ascending: false }),
+        sb.from('vibezearn_listens').select('*', { count: 'exact', head: true })
+      ]);
+      state.adminData = { songs: s || [], withdrawals: w || [], users: u || [], ownerRevenue: (count || 0) * 10 };
+    }
+
+    async function adminSetSongStatus(songId, status) {
+      try {
+        const { error } = await sb.from('vibezearn_songs').update({ status }).eq('id', songId);
+        if (error) throw error;
+        await loadAdminData();
+        render();
+      } catch (err) {
+        setBanner(formatError(err), 'error');
+      }
+    }
+
+    async function adminReviewWithdrawal(wId, decision) {
+      try {
+        const { data: w, error: fetchErr } = await sb
+          .from('vibezearn_withdrawals').select('*').eq('id', wId).single();
+        if (fetchErr || !w || w.status !== 'pending') {
+          return setBanner('Withdrawal not pending or not found.', 'error');
+        }
+
+        const { error: updErr } = await sb.from('vibezearn_withdrawals').update({ status: decision }).eq('id', wId);
+        if (updErr) throw updErr;
+
+        if (decision === 'rejected') {
+          const { data: u } = await sb.from('vibezearn_users').select('balance_earnings').eq('id', w.user_id).single();
+          if (u) {
+            await sb.from('vibezearn_users')
+              .update({ balance_earnings: Number(u.balance_earnings || 0) + Number(w.amount) })
+              .eq('id', w.user_id);
+          }
+        }
+        await loadAdminData();
+        render();
+      } catch (err) {
+        setBanner(formatError(err), 'error');
+      }
+    }
+
+    function render() {
+      renderHeader();
+      renderBottomNav();
+
+      const container = document.getElementById('app-content');
+      let html = '';
+
+      if (state.banner) {
+        const cls = state.banner.type === 'error' ? 'alert alert-error' : state.banner.type === 'success' ? 'alert alert-success' : 'alert';
+        html += `<div class="${cls}">${esc(state.banner.text)}</div>`;
+      }
+
+      if (state.view === 'auth') html += renderAuthView();
+      else if (state.view === 'wallet') html += renderWalletView();
+      else if (state.view === 'withdraw') html += renderWithdrawView();
+      else if (state.view === 'upload') html += renderUploadView();
+      else if (state.view === 'admin') html += renderAdminView();
+      else html += renderFeedView();
+
+      container.innerHTML = html;
+      if (state.view === 'feed' && state.activeSong) updatePlayerUI();
+    }
+
+    function renderHeader() {
+      const el = document.getElementById('header-actions');
+      if (state.user) {
+        el.innerHTML = `
+          <span class="role-badge">${esc(state.user.role)}</span>
+          <button class="btn btn-sm btn-ghost" onclick="handleLogout()">Logout</button>
+        `;
+      } else {
+        el.innerHTML = `<button class="btn btn-sm" onclick="navigate('auth')">Login / Join</button>`;
+      }
+    }
+
+    function renderBottomNav() {
+      const nav = document.getElementById('bottom-nav');
+      if (!state.user) {
+        nav.classList.add('hidden');
+        return;
+      }
+      nav.classList.remove('hidden');
+
+      const items = [{ id: 'feed', icon: '🎵', label: 'Feed' }];
+      if (state.user.role === 'artist') items.push({ id: 'upload', icon: '⬆', label: 'Upload' });
+      items.push({ id: 'wallet', icon: '👛', label: 'Wallet' });
+      items.push({ id: 'withdraw', icon: '🏦', label: 'Withdraw' });
+      if (state.user.role === 'admin') items.push({ id: 'admin', icon: '🛡', label: 'Admin' });
+
+      nav.innerHTML = items.map(it => `
+        <button class="nav-item ${state.view === it.id ? 'active' : ''}" onclick="navigate('${it.id}')">
+          <span class="nav-icon">${it.icon}</span>
+          <span>${it.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderFeedView() {
+      const u = state.user;
+      const s = state.activeSong;
+      const alreadyEarned = s ? state.earnedSongIds.has(s.id) : false;
+
+      return `
+        ${u ? `
+          <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <p class="purple-text" style="font-size:12px;">Welcome, ${esc(u.name)}</p>
+              <p style="font-size:22px;font-weight:900;margin:2px 0;">${formatNaira(u.balance_earnings)}</p>
+              <p class="muted" style="font-size:11px;">Earnings Balance${u.role === 'artist' ? ` • Promo: ${formatNaira(u.balance_promo)}` : ''}</p>
+            </div>
+            <button class="btn btn-sm" onclick="navigate('${u.role === 'artist' ? 'upload' : 'wallet'}')">
+              ${u.role === 'artist' ? 'Promote Song' : 'View Wallet'}
+            </button>
+          </div>
+        ` : `
+          <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <p style="font-size:14px;font-weight:800;">Listen & Earn ₦8.50</p>
+              <p class="muted" style="font-size:11px;">Sign up or login to earn on every 45s listen</p>
+            </div>
+            <button class="btn btn-sm" onclick="navigate('auth')">Login / Sign Up</button>
+          </div>
+        `}
+
+        ${s ? `
+          <div class="card card-highlight">
+            <div class="player-top">
+              <button id="player-play-btn" class="play-btn" onclick="togglePlay()">▶</button>
+              <div class="song-meta">
+                <span class="song-title">${esc(s.title)}</span>
+                <span class="song-artist" style="color:#c4b5fd;">${esc(s.artist_name)}</span>
+              </div>
+              <div id="player-timer" class="player-timer">0s / 45s</div>
+            </div>
+            <div class="progress-track"><div id="player-progress" class="progress-fill"></div></div>
+            <div class="player-footer">
+              <span>${
+                !u ? 'Login as Listener to earn ₦8.50 per 45s listen'
+                : u.role !== 'listener' ? 'Preview mode (Only Listeners earn ₦8.50/listen)'
+                : alreadyEarned ? '✓ Earned ₦8.50 from this song'
+                : Number(s.listens_remaining || 0) <= 0 ? 'No promoted listens remaining'
+                : 'Listen 45s without mute or skip to earn ₦8.50'
+              }</span>
+              <span id="player-pct">0%</span>
+            </div>
+            <div id="player-mute-warn" class="alert alert-error hidden" style="margin-top:10px;margin-bottom:0;">
+              Audio muted! Unmute and turn up volume to earn.
+            </div>
+            <div id="player-status-msg" class="alert hidden" style="margin-top:10px;margin-bottom:0;"></div>
+          </div>
+        ` : ''}
+
+        <div class="section-title">
+          <span>Approved Songs</span>
+          <span class="purple-text" style="font-size:12px;">₦8.50 / 45s listen</span>
+        </div>
+
+        ${state.loading ? `
+          <div class="card" style="text-align:center;padding:28px;"><p class="muted">Loading songs from Supabase...</p></div>
+        ` : state.songs.length === 0 ? `
+          <div class="card" style="text-align:center;padding:28px;"><p class="muted">No approved songs available yet.</p></div>
+        ` : state.songs.map(song => {
+          const earned = state.earnedSongIds.has(song.id);
+          const isActive = state.activeSong?.id === song.id;
+          return `
+            <button class="song-row ${isActive ? 'active' : ''}" onclick="selectSongById('${song.id}')">
+              ${renderSongCover(song)}
+              <div class="song-meta">
+                <span class="song-title">${esc(song.title)}</span>
+                <span class="song-artist">${esc(song.artist_name)}</span>
+                <span class="song-listens">${Number(song.listens_remaining || 0)} listens left</span>
+              </div>
+              ${earned ? `<span class="badge badge-green">✓ Earned</span>` : `<span class="badge badge-purple">+₦8.50</span>`}
+            </button>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function renderAuthView() {
+      const headerBlock = `
+        <div style="text-align:center;margin-bottom:18px;">
+          <div style="display:inline-flex;align-items:center;gap:10px;justify-content:center;">
+            <span class="brand-circle" style="width:42px;height:42px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M9 18V5l12-2v13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="6" cy="18" r="3" fill="#ffffff"/>
+                <circle cx="18" cy="16" r="3" fill="#ffffff"/>
+              </svg>
+            </span>
+            <span class="brand-text" style="font-size:24px;">VibezEarn</span>
+          </div>
+          <p class="muted" style="margin-top:8px;">One email = One account across all devices</p>
+        </div>
+      `;
+
+      if (state.authMode === 'forgot') {
+        return `
+          ${headerBlock}
+          <form class="card" onsubmit="handleForgotPassword(event)">
+            <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">Reset Password</h2>
+            <p class="muted" style="margin-bottom:14px;">Enter your email address and we will send you a password reset link.</p>
+            <div class="field">
+              <label class="field-label">Email Address</label>
+              <input id="forgot-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.forgotEmail)}" oninput="state.forgotEmail=this.value" />
+            </div>
+            <button class="btn btn-full" type="submit" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Sending...' : 'Send Reset Link'}</button>
+            <div style="text-align:center;margin-top:12px;">
+              <button type="button" class="btn-link" onclick="state.authMode='login';state.banner=null;render();">Back to Login</button>
+            </div>
+          </form>
+        `;
+      }
+
+      if (state.authMode === 'reset') {
+        return `
+          ${headerBlock}
+          <form class="card" onsubmit="handleSaveNewPassword(event)">
+            <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">Set New Password</h2>
+            <p class="muted" style="margin-bottom:14px;">Choose a new password (min 6 characters) for your account.</p>
+            <div class="field">
+              <label class="field-label">New Password</label>
+              <div class="pw-wrap">
+                <input id="reset-password" class="input" type="${state.showResetPw ? 'text' : 'password'}" minlength="6" required value="${esc(state.resetPw)}" oninput="state.resetPw=this.value" />
+                <button type="button" class="pw-eye" onclick="togglePasswordVisibility('reset')" aria-label="Show or hide password">👁️</button>
+              </div>
+            </div>
+            <button class="btn btn-full" type="submit" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Saving...' : 'Update Password'}</button>
+          </form>
+        `;
+      }
+
+      return `
+        ${headerBlock}
+        <div class="tabs-2">
+          <button class="tab-btn ${state.authMode === 'login' ? 'active' : ''}" onclick="state.authMode='login';state.banner=null;render();">Login</button>
+          <button class="tab-btn ${state.authMode === 'signup' ? 'active' : ''}" onclick="state.authMode='signup';state.banner=null;render();">Sign Up</button>
+        </div>
+
+        ${state.authMode === 'login' ? `
+          <form class="card" onsubmit="handleLogin(event)">
+            <div class="field">
+              <label class="field-label">Email Address</label>
+              <input id="login-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.loginForm.email)}" oninput="state.loginForm.email=this.value" />
+            </div>
+            <div class="field">
+              <label class="field-label">Password</label>
+              <div class="pw-wrap">
+                <input id="login-password" class="input" type="${state.showLoginPw ? 'text' : 'password'}" required value="${esc(state.loginForm.password)}" oninput="state.loginForm.password=this.value" />
+                <button type="button" class="pw-eye" onclick="togglePasswordVisibility('login')" aria-label="Show or hide password">👁️</button>
+              </div>
+              <div style="text-align:right;margin-top:6px;">
+                <button type="button" class="btn-link" onclick="openForgotPassword()">Forgot Password?</button>
+              </div>
+            </div>
+            <button class="btn btn-full" type="submit" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Logging in...' : 'Login'}</button>
+          </form>
+        ` : `
+          <form class="card" onsubmit="handleSignup(event)">
+            <div class="field">
+              <label class="field-label">Full Name (Must match Bank / OPay account name)</label>
+              <input id="signup-name" class="input" type="text" required placeholder="e.g. Chinedu Okafor" value="${esc(state.signupForm.name)}" oninput="state.signupForm.name=this.value" />
+            </div>
+            <div class="field">
+              <label class="field-label">Email Address</label>
+              <input id="signup-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.signupForm.email)}" oninput="state.signupForm.email=this.value" />
+            </div>
+            <div class="field">
+              <label class="field-label">Password (min 6 characters)</label>
+              <div class="pw-wrap">
+                <input id="signup-password" class="input" type="${state.showSignupPw ? 'text' : 'password'}" minlength="6" required value="${esc(state.signupForm.password)}" oninput="state.signupForm.password=this.value" />
+                <button type="button" class="pw-eye" onclick="togglePasswordVisibility('signup')" aria-label="Show or hide password">👁️</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Choose Role</label>
+              <div class="role-grid">
+                <button type="button" class="role-option ${state.signupRole === 'listener' ? 'selected' : ''}" onclick="syncSignupFields();state.signupRole='listener';render();">
+                  <div style="font-weight:800;font-size:13px;">Listener</div>
+                  <div class="muted" style="font-size:11px;">Listen & earn ₦8.50</div>
+                </button>
+                <button type="button" class="role-option ${state.signupRole === 'artist' ? 'selected' : ''}" onclick="syncSignupFields();state.signupRole='artist';render();">
+                  <div style="font-weight:800;font-size:13px;">Artist</div>
+                  <div class="muted" style="font-size:11px;">Upload & promote</div>
+                </button>
+              </div>
+            </div>
+            <button class="btn btn-full" type="submit" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Creating account...' : 'Create Account'}</button>
+          </form>
+        `}
+      `;
+    }
+
+    function renderWalletView() {
+      const u = state.user;
+      if (!u) return renderAuthView();
+
+      return `
+        <div class="section-title"><span>Your Wallet</span></div>
+        <div class="card card-highlight">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span class="purple-text">Earnings Balance (Withdrawable)</span>
+            <span class="muted">Min ₦1,000</span>
+          </div>
+          <p style="font-size:28px;font-weight:900;margin:8px 0 12px;">${formatNaira(u.balance_earnings)}</p>
+          <button class="btn btn-sm" onclick="navigate('withdraw')">Withdraw to OPay / Bank</button>
+        </div>
+
+        ${u.role === 'artist' ? `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="muted" style="font-size:12px;font-weight:700;">Promotion Balance</span>
+              <span class="badge badge-amber">Cannot Withdraw</span>
+            </div>
+            <p style="font-size:24px;font-weight:900;margin:8px 0 4px;">${formatNaira(u.balance_promo)}</p>
+            <p class="muted" style="font-size:11px;">Promotion funds pay for listens and cannot be cashed out.</p>
+          </div>
+        ` : ''}
+
+        <div class="section-title" style="margin-top:16px;"><span>Listen Earnings History</span></div>
+        ${state.myListens.length === 0 ? `<div class="card muted">No verified listens yet.</div>` : state.myListens.map(l => `
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;">
+            <div style="min-width:0;padding-right:10px;">
+              <div style="font-size:12px;font-weight:700;">${esc(l.vibezearn_songs?.title || 'Song Listen')}</div>
+              <div class="muted" style="font-size:10px;">${new Date(l.created_at).toLocaleString()}</div>
+            </div>
+            <span class="green-text" style="font-size:12px;font-weight:800;">+₦8.50</span>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderWithdrawView() {
+      const u = state.user;
+      if (!u) return renderAuthView();
+
+      return `
+        <div class="section-title"><span>Withdraw Earnings</span></div>
+        <div class="card">
+          <div class="muted">Available Earnings Balance</div>
+          <p style="font-size:24px;font-weight:900;margin:4px 0;">${formatNaira(u.balance_earnings)}</p>
+          <div class="purple-text" style="font-size:11px;">Account name must match: <strong>${esc(u.name)}</strong></div>
+        </div>
+
+        <form class="card" onsubmit="handleWithdraw(event)">
+          <div class="field">
+            <label class="field-label">Amount (Min ₦1,000)</label>
+            <input id="w-amount" class="input" type="number" min="1000" required value="1000" />
+          </div>
+          <div class="field">
+            <label class="field-label">OPay / Bank</label>
+            <select id="w-bank" class="select">
+              ${NIGERIAN_BANKS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">10-Digit Account Number</label>
+            <input id="w-acc-num" class="input" type="text" maxlength="10" required placeholder="8012345678" />
+          </div>
+          <div class="field">
+            <label class="field-label">Account Name (Must match ${esc(u.name)})</label>
+            <input id="w-acc-name" class="input" type="text" required value="${esc(u.name)}" />
+          </div>
+          <button class="btn btn-full" type="submit">Request Withdrawal</button>
+        </form>
+
+        <div class="section-title"><span>Withdrawal History</span></div>
+        ${state.withdrawals.length === 0 ? `<div class="card muted">No withdrawals requested yet.</div>` : state.withdrawals.map(w => `
+          <div class="card" style="padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;">${formatNaira(w.amount)}</strong>
+              <span class="badge badge-purple" style="text-transform:uppercase;">${esc(w.status)}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">${esc(w.bank)} • ${esc(w.account_number)} (${esc(w.account_name)})</div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderUploadView() {
+      if (!state.user) return renderAuthView();
+      if (state.user.role !== 'artist') {
+        return `<div class="card muted">Only Artist accounts can upload and promote songs.</div>`;
+      }
+
+      return `
+        <div class="section-title"><span>Upload & Promote Song</span></div>
+        <form class="card" onsubmit="handleUploadSong(event)">
+          <div class="field">
+            <label class="field-label">Song Title</label>
+            <input id="song-title" class="input" type="text" required placeholder="Enter song title" />
+          </div>
+          <div class="field">
+            <label class="field-label">Artist Stage Name</label>
+            <input id="song-artist" class="input" type="text" placeholder="${esc(state.user.name)}" />
+          </div>
+          <div class="field">
+            <label class="field-label">Audio File (MP3 / WAV)</label>
+            <input id="song-audio" class="input" type="file" accept="audio/*" />
+          </div>
+          <div class="field">
+            <label class="field-label">Or Direct Audio URL (MP3)</label>
+            <input id="song-audio-url" class="input" type="url" placeholder="https://example.com/song.mp3" />
+          </div>
+          <div class="field">
+            <label class="field-label">Cover Art (Optional)</label>
+            <input id="song-cover" class="input" type="file" accept="image/*" />
+          </div>
+          <button id="upload-btn" class="btn btn-full" type="submit">Upload Song</button>
+        </form>
+
+        <div class="section-title"><span>Buy Promotion (Card / Bank / OPay)</span></div>
+        ${state.mySongs.length === 0 ? `<div class="card muted">Upload a song above to buy promotion listens.</div>` : state.mySongs.map(song => `
+          <div class="card">
+            <div style="font-weight:800;font-size:14px;">${esc(song.title)}</div>
+            <div class="muted" style="margin-bottom:8px;">
+              Status: <span class="purple-text" style="text-transform:capitalize;">${esc(song.status)}</span> • ${Number(song.listens_remaining || 0)} listens left
+            </div>
+            ${PROMO_PACKAGES.map(pkg => `
+              <button class="pkg-btn" onclick="payForPromotion('${song.id}', '${pkg.id}')">
+                <div>
+                  <div style="font-size:13px;font-weight:800;">${pkg.name} — ${formatNaira(pkg.price)}</div>
+                  <div class="muted" style="font-size:11px;">
+                    ${pkg.listens} listens • Listeners: ${formatNaira(pkg.listenersTotal)} • Your Share: ${formatNaira(pkg.artistTotal)}
+                  </div>
+                </div>
+                <span class="btn btn-sm">Pay</span>
+              </button>
+            `).join('')}
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderAdminView() {
+      if (!state.user || state.user.role !== 'admin') {
+        return `<div class="card red-text">Admin access only.</div>`;
+      }
+      const d = state.adminData;
+      return `
+        <div class="card card-highlight">
+          <div class="purple-text" style="font-size:12px;">Owner Listen Revenue (₦10 / listen)</div>
+          <p style="font-size:26px;font-weight:900;margin-top:4px;">${formatNaira(d.ownerRevenue)}</p>
+        </div>
+
+        <div class="tabs-3">
+          ${['songs', 'withdrawals', 'users'].map(t => `
+            <button class="tab-btn ${state.adminTab === t ? 'active' : ''}" onclick="state.adminTab='${t}';render();" style="text-transform:capitalize;">
+              ${t}
+            </button>
+          `).join('')}
+        </div>
+
+        ${state.adminTab === 'songs' ? d.songs.map(s => `
+          <div class="card">
+            <div style="font-weight:800;font-size:14px;">${esc(s.title)}</div>
+            <div class="muted">${esc(s.artist_name)} • ${esc(String(s.status).toUpperCase())} • ${Number(s.listens_remaining || 0)} listens left</div>
+            ${s.status === 'pending' ? `
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button class="btn btn-sm btn-green" onclick="adminSetSongStatus('${s.id}', 'approved')">Approve</button>
+                <button class="btn btn-sm btn-red" onclick="adminSetSongStatus('${s.id}', 'rejected')">Reject</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('') : ''}
+
+        ${state.adminTab === 'withdrawals' ? d.withdrawals.map(w => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>${formatNaira(w.amount)}</strong>
+              <span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank)} - ${esc(w.account_number)})</div>
+            <div class="muted">VibezEarn Name: ${esc(w.vibezearn_users?.name || '')}</div>
+            ${w.status === 'pending' ? `
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
+                <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject & Refund</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('') : ''}
+
+        ${state.adminTab === 'users' ? d.users.map(u => `
+          <div class="card" style="padding:12px 14px;">
+            <div style="font-weight:800;font-size:13px;">${esc(u.name)} (${esc(u.role)})</div>
+            <div class="purple-text" style="font-size:12px;margin-top:4px;">
+              Earnings: ${formatNaira(u.balance_earnings)} | Promo: ${formatNaira(u.balance_promo)}
+            </div>
+          </div>
+        `).join('') : ''}
+      `;
+    }
+  </script>
+</body>
+</html>
