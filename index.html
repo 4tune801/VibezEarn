@@ -248,7 +248,7 @@
       }
     };
 
-    const sb = window.supabase
+    const sb = (window.supabase && SUPABASE_URL.startsWith('https://'))
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           auth: {
             persistSession: true,
@@ -309,6 +309,10 @@
       return '₦' + Number(amount || 0).toLocaleString('en-NG', {
         minimumFractionDigits: 2, maximumFractionDigits: 2
       });
+    }
+
+    function isAdmin(u) {
+      return String(u?.role || '').trim().toLowerCase() === 'admin';
     }
 
     function getUserBalance(u) {
@@ -389,41 +393,69 @@
       `;
     }
 
-    // Load user from `users` table (Uses existing admin row if present; never creates new admin)
-    async function resolveUserProfile(authUser, fallbackName) {
+    // Fetch existing user row from `users` table where id = auth.user.id (NO hardcoded role='listener')
+    async function fetchUserFromUsersTable(authUser) {
       if (!authUser || !sb) return null;
 
-      try {
-        const { data: byId } = await sb.from('users').select('*').eq('id', authUser.id).limit(1);
-        if (byId && byId[0]) return byId[0];
-      } catch (_e) {}
+      // 1. Primary lookup: users where id = auth.user.id
+      const { data: byId, error: idErr } = await sb
+        .from('users')
+        .select('*')
+        .eq('id', authUser.id)
+        .maybeSingle();
+
+      if (!idErr && byId) return byId;
+
+      // 2. Fallback lookup if auth user has phone or email matching existing users row
+      const phoneMeta = authUser.phone || authUser.user_metadata?.phone;
+      if (phoneMeta) {
+        const cleanPhone = String(phoneMeta).replace(/^\+234/, '0');
+        const { data: byPhone } = await sb
+          .from('users')
+          .select('*')
+          .or(`phone.eq.${phoneMeta},phone.eq.${cleanPhone}`)
+          .limit(1);
+        if (byPhone && byPhone[0]) return byPhone[0];
+      }
 
       if (authUser.email) {
         try {
-          const { data: byEmail } = await sb.from('users').select('*').ilike('email', authUser.email).limit(1);
+          const { data: byEmail } = await sb
+            .from('users')
+            .select('*')
+            .ilike('email', authUser.email)
+            .limit(1);
           if (byEmail && byEmail[0]) return byEmail[0];
         } catch (_e) {}
       }
 
+      return null;
+    }
+
+    // Used ONLY for new signups when no row exists in `users`
+    async function createNewListenerRow(authUser, fallbackName) {
       const name = (fallbackName || authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Listener').trim();
+      let res = await sb
+        .from('users')
+        .insert({ id: authUser.id, name, role: 'listener', balance_earnings: 0 })
+        .select()
+        .maybeSingle();
 
-      try {
-        let res = await sb
+      if (res.error) {
+        res = await sb
           .from('users')
-          .upsert({ id: authUser.id, name, role: 'listener', balance_earnings: 0 }, { onConflict: 'id' })
-          .select();
+          .insert({ id: authUser.id, name, role: 'listener', balance: 0 })
+          .select()
+          .maybeSingle();
+      }
 
-        if (res.error) {
-          res = await sb
-            .from('users')
-            .upsert({ id: authUser.id, name, role: 'listener', balance: 0 }, { onConflict: 'id' })
-            .select();
-        }
+      return res.data || { id: authUser.id, name, role: 'listener', balance_earnings: 0 };
+    }
 
-        if (res.data && res.data[0]) return res.data[0];
-      } catch (_e) {}
-
-      return { id: authUser.id, name, role: 'listener', balance_earnings: 0 };
+    function openAdminUpload() {
+      state.view = 'admin';
+      state.adminTab = 'upload';
+      void navigate('admin');
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -447,9 +479,10 @@
         const { data: { session } } = await sb.auth.getSession();
         if (session?.user) {
           state.authEmail = session.user.email || '';
-          state.user = await resolveUserProfile(session.user);
-          if (state.user?.role === 'admin') {
+          state.user = await fetchUserFromUsersTable(session.user);
+          if (isAdmin(state.user)) {
             state.view = 'admin';
+            state.adminTab = 'upload';
           }
         }
 
@@ -470,9 +503,9 @@
           if (newSession?.user) {
             state.authEmail = newSession.user.email || '';
             if (!state.user || state.user.id !== newSession.user.id) {
-              state.user = await resolveUserProfile(newSession.user);
+              state.user = await fetchUserFromUsersTable(newSession.user);
               if (state.view === 'auth' && state.authMode !== 'reset') {
-                state.view = state.user?.role === 'admin' ? 'admin' : 'feed';
+                state.view = isAdmin(state.user) ? 'admin' : 'feed';
               }
               if (state.view === 'admin') await loadAdminData();
               await loadFeedData();
@@ -573,6 +606,10 @@
     }
 
     async function navigate(view) {
+      if (view === 'admin' && !isAdmin(state.user)) {
+        return setBanner('Admin access only.', 'error');
+      }
+
       state.banner = null;
       state.view = view;
       if (view === 'auth' && state.authMode === 'forgot') {
@@ -604,7 +641,7 @@
             .eq('user_id', state.user.id)
             .order('created_at', { ascending: false });
           state.withdrawals = rows || [];
-        } else if (view === 'admin' && state.user?.role === 'admin') {
+        } else if (view === 'admin' && isAdmin(state.user)) {
           await loadAdminData();
         }
       } catch (err) {
@@ -699,14 +736,17 @@
           }
         }
 
-        const profile = await resolveUserProfile(authUser, name);
+        let profile = await fetchUserFromUsersTable(authUser);
+        if (!profile) {
+          profile = await createNewListenerRow(authUser, name);
+        }
 
         state.authEmail = email;
         state.user = profile;
         state.earnedSongIds = new Set();
         state.signupForm = { name: '', email: '', password: '' };
         state.authBusy = false;
-        state.view = 'feed';
+        state.view = isAdmin(profile) ? 'admin' : 'feed';
         state.banner = { type: 'success', text: 'Account created! Welcome to VibezEarn.' };
         render();
         void loadFeedData().then(() => render());
@@ -716,7 +756,7 @@
       }
     }
 
-    // LOGIN (Listener or existing Admin in users table)
+    // LOGIN (Fetches role strictly from users table where id = auth.user.id)
     async function handleLogin(e) {
       e.preventDefault();
       if (state.authBusy) return;
@@ -741,15 +781,21 @@
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
 
         if (!error && data?.user) {
-          const profile = await resolveUserProfile(data.user);
+          const profile = await fetchUserFromUsersTable(data.user);
+          if (!profile) {
+            state.authBusy = false;
+            return setBanner('User profile not found in users table for this account.', 'error');
+          }
+
           state.authEmail = data.user.email || email;
           state.user = profile;
           state.loginForm = { email: '', password: '' };
           state.authBusy = false;
-          state.view = profile?.role === 'admin' ? 'admin' : 'feed';
-          state.banner = { type: 'success', text: 'Logged in successfully!' };
+          state.view = isAdmin(profile) ? 'admin' : 'feed';
+          state.adminTab = 'upload';
+          state.banner = { type: 'success', text: `Welcome back, ${profile.name}!` };
 
-          if (state.view === 'admin') {
+          if (isAdmin(profile)) {
             await loadAdminData();
             render();
           } else {
@@ -764,7 +810,7 @@
           return setBanner('Check internet connection', 'error');
         }
 
-        // Fallback if existing admin/user row was stored directly in `users` table
+        // Fallback if user/admin row was stored directly in users table
         try {
           const { data: directUsers } = await sb
             .from('users')
@@ -774,13 +820,15 @@
             .limit(1);
 
           if (directUsers && directUsers[0]) {
+            const profile = directUsers[0];
             state.authEmail = email;
-            state.user = directUsers[0];
+            state.user = profile;
             state.loginForm = { email: '', password: '' };
             state.authBusy = false;
-            state.view = directUsers[0].role === 'admin' ? 'admin' : 'feed';
-            state.banner = { type: 'success', text: 'Logged in successfully!' };
-            if (state.view === 'admin') await loadAdminData();
+            state.view = isAdmin(profile) ? 'admin' : 'feed';
+            state.adminTab = 'upload';
+            state.banner = { type: 'success', text: `Welcome back, ${profile.name}!` };
+            if (isAdmin(profile)) await loadAdminData();
             await loadFeedData();
             render();
             return;
@@ -866,13 +914,14 @@
 
         if (data?.user) {
           state.authEmail = data.user.email || '';
-          state.user = await resolveUserProfile(data.user);
+          state.user = await fetchUserFromUsersTable(data.user);
         }
 
         window.history.replaceState({}, document.title, window.location.pathname);
         state.resetPw = '';
-        state.view = state.user?.role === 'admin' ? 'admin' : 'feed';
+        state.view = isAdmin(state.user) ? 'admin' : 'feed';
         state.authMode = 'login';
+        if (isAdmin(state.user)) await loadAdminData();
         await loadFeedData();
         setBanner('Password updated! You are now logged in.', 'success');
       } catch (err) {
@@ -993,7 +1042,8 @@
             }
             if (
               state.player.elapsed >= 45 &&
-              state.user?.role === 'listener' &&
+              state.user &&
+              !isAdmin(state.user) &&
               !state.earnedSongIds.has(state.activeSong.id) &&
               !state.player.claiming
             ) {
@@ -1163,7 +1213,7 @@
     // ADMIN ONLY UPLOADS -> Songs bucket + covers bucket + songs table
     async function handleAdminUploadSong(e) {
       e.preventDefault();
-      if (state.user?.role !== 'admin') {
+      if (!isAdmin(state.user)) {
         return setBanner('Only Admin can upload songs.', 'error');
       }
 
@@ -1241,7 +1291,7 @@
 
     async function handleWithdraw(e) {
       e.preventDefault();
-      if (state.user?.role !== 'listener') {
+      if (!state.user || isAdmin(state.user)) {
         return setBanner('Only Listeners can request listen earnings withdrawals.', 'error');
       }
 
@@ -1299,7 +1349,7 @@
       ]);
 
       await loadSettings();
-      const ownerRow = (u || []).find(usr => usr.role === 'admin');
+      const ownerRow = (u || []).find(usr => isAdmin(usr));
       const ownerRev = ownerRow ? getUserBalance(ownerRow) : (count || 0) * Number(state.settings.owner_reward ?? 12);
       state.adminData = { songs: s || [], withdrawals: w || [], users: u || [], ownerRevenue: ownerRev };
     }
@@ -1346,7 +1396,7 @@
 
     async function handleSaveSettings(e) {
       e.preventDefault();
-      if (state.user?.role !== 'admin') return;
+      if (!isAdmin(state.user)) return;
 
       const updated = {
         ad_title: document.getElementById('set-ad-title').value.trim(),
@@ -1386,7 +1436,7 @@
       if (state.view === 'auth') html += renderAuthView();
       else if (state.view === 'wallet') html += renderWalletView();
       else if (state.view === 'withdraw') html += renderWithdrawView();
-      else if (state.view === 'admin') html += renderAdminView();
+      else if (state.view === 'admin' && isAdmin(state.user)) html += renderAdminView();
       else html += renderFeedView();
 
       container.innerHTML = html;
@@ -1397,6 +1447,7 @@
       const el = document.getElementById('header-actions');
       if (state.user) {
         el.innerHTML = `
+          ${isAdmin(state.user) ? `<button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>` : ''}
           <span class="role-badge">${esc(state.user.role)}</span>
           <button class="btn btn-sm btn-ghost" onclick="handleLogout()">Logout</button>
         `;
@@ -1413,21 +1464,26 @@
       }
       nav.classList.remove('hidden');
 
-      const items = [{ id: 'feed', icon: '🎵', label: 'Feed' }];
-      if (state.user.role === 'listener') {
-        items.push({ id: 'wallet', icon: '👛', label: 'Wallet' });
-        items.push({ id: 'withdraw', icon: '🏦', label: 'Withdraw' });
-      }
-      if (state.user.role === 'admin') {
-        items.push({ id: 'admin', icon: '🛡', label: 'Admin' });
+      const items = [{ id: 'feed', icon: '🎵', label: 'Feed', onclick: "navigate('feed')" }];
+      if (isAdmin(state.user)) {
+        items.push({ id: 'upload_shortcut', icon: '⬆', label: 'Upload', onclick: 'openAdminUpload()' });
+        items.push({ id: 'admin', icon: '🛡', label: 'Admin', onclick: "navigate('admin')" });
+      } else {
+        items.push({ id: 'wallet', icon: '👛', label: 'Wallet', onclick: "navigate('wallet')" });
+        items.push({ id: 'withdraw', icon: '🏦', label: 'Withdraw', onclick: "navigate('withdraw')" });
       }
 
-      nav.innerHTML = items.map(it => `
-        <button class="nav-item ${state.view === it.id ? 'active' : ''}" onclick="navigate('${it.id}')">
-          <span class="nav-icon">${it.icon}</span>
-          <span>${it.label}</span>
-        </button>
-      `).join('');
+      nav.innerHTML = items.map(it => {
+        const isActive = it.id === 'upload_shortcut'
+          ? (state.view === 'admin' && state.adminTab === 'upload')
+          : (state.view === it.id && !(state.view === 'admin' && state.adminTab === 'upload' && it.id === 'admin'));
+        return `
+          <button class="nav-item ${isActive ? 'active' : ''}" onclick="${it.onclick}">
+            <span class="nav-icon">${it.icon}</span>
+            <span>${it.label}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     function renderFeedView() {
@@ -1436,6 +1492,7 @@
       const alreadyEarned = s ? state.earnedSongIds.has(s.id) : false;
       const filtered = getFilteredSongs();
       const reward = Number(state.settings.listener_reward ?? 8);
+      const userIsAdmin = isAdmin(u);
 
       return `
         ${u ? `
@@ -1443,11 +1500,13 @@
             <div>
               <p class="purple-text" style="font-size:12px;">Welcome, ${esc(u.name)}</p>
               <p style="font-size:22px;font-weight:900;margin:2px 0;">${formatNaira(getUserBalance(u))}</p>
-              <p class="muted" style="font-size:11px;">${u.role === 'admin' ? 'Owner Balance' : 'Withdrawable Earnings'}</p>
+              <p class="muted" style="font-size:11px;">${userIsAdmin ? 'Owner Balance (Admin)' : 'Withdrawable Earnings'}</p>
             </div>
-            <button class="btn btn-sm" onclick="navigate('${u.role === 'admin' ? 'admin' : 'wallet'}')">
-              ${u.role === 'admin' ? 'Admin Panel' : 'View Wallet'}
-            </button>
+            ${userIsAdmin ? `
+              <button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>
+            ` : `
+              <button class="btn btn-sm" onclick="navigate('withdraw')">Withdraw</button>
+            `}
           </div>
         ` : `
           <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
@@ -1473,7 +1532,7 @@
             <div class="player-footer">
               <span>${
                 !u ? `Login as Listener to earn ₦${reward} per 45s listen`
-                : u.role !== 'listener' ? `Preview mode (Listeners earn ₦${reward}/listen)`
+                : userIsAdmin ? `Preview mode (Listeners earn ₦${reward}/listen)`
                 : alreadyEarned ? `✓ Earned ₦${reward} from this song`
                 : `Listen 45s without mute or skip to earn ₦${reward}`
               }</span>
@@ -1697,33 +1756,41 @@
     }
 
     function renderAdminView() {
-      if (!state.user || state.user.role !== 'admin') {
+      if (!isAdmin(state.user)) {
         return `<div class="card red-text">Admin access only.</div>`;
       }
       const d = state.adminData;
       return `
-        <div class="card card-highlight">
-          <div class="purple-text" style="font-size:12px;">Owner Listen Revenue (₦12 / listen)</div>
-          <p style="font-size:26px;font-weight:900;margin-top:4px;">${formatNaira(d.ownerRevenue)}</p>
+        <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <div class="purple-text" style="font-size:12px;">Admin: ${esc(state.user.name)} • ₦12/listen</div>
+            <p style="font-size:24px;font-weight:900;margin-top:3px;">${formatNaira(d.ownerRevenue)}</p>
+          </div>
+          <button class="btn btn-sm" onclick="state.adminTab='upload';render();">⬆ Upload Song</button>
         </div>
 
         <div class="tabs-4">
-          ${['upload', 'withdrawals', 'users', 'settings'].map(t => `
-            <button class="tab-btn ${state.adminTab === t ? 'active' : ''}" onclick="state.adminTab='${t}';render();" style="text-transform:capitalize;">
-              ${t}
+          ${[
+            { id: 'upload', label: 'Upload' },
+            { id: 'withdrawals', label: 'Withdrawals' },
+            { id: 'users', label: 'Users' },
+            { id: 'settings', label: 'Settings' }
+          ].map(t => `
+            <button class="tab-btn ${state.adminTab === t.id ? 'active' : ''}" onclick="state.adminTab='${t.id}';render();">
+              ${t.label}
             </button>
           `).join('')}
         </div>
 
         ${state.adminTab === 'upload' ? `
-          <form class="card" onsubmit="handleAdminUploadSong(event)">
+          <form class="card" id="upload-form" onsubmit="handleAdminUploadSong(event)">
             <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Upload Song (Admin Only)</h2>
             <div class="field">
               <label class="field-label">Song Title</label>
               <input id="song-title" class="input" type="text" required placeholder="Enter song title" />
             </div>
             <div class="field">
-              <label class="field-label">Artist Name</label>
+              <label class="field-label">Artist</label>
               <input id="song-artist" class="input" type="text" required placeholder="Enter artist name" />
             </div>
             <div class="field">
@@ -1733,21 +1800,22 @@
               </select>
             </div>
             <div class="field">
-              <label class="field-label">Audio File (Saves to "Songs" bucket)</label>
+              <label class="field-label">Audio File (→ Songs bucket)</label>
               <input id="song-audio" class="input" type="file" accept="audio/*" required />
             </div>
             <div class="field">
-              <label class="field-label">Cover Image (Saves to "covers" bucket)</label>
+              <label class="field-label">Cover Image (→ covers bucket)</label>
               <input id="song-cover" class="input" type="file" accept="image/*" />
             </div>
             <button id="upload-btn" class="btn btn-full" type="submit">Upload & Publish Song</button>
           </form>
 
-          <div class="section-title"><span>Uploaded Songs (${d.songs.length})</span></div>
-          ${d.songs.map(s => `
+          <div class="section-title"><span>My Songs (${d.songs.length})</span></div>
+          ${d.songs.length === 0 ? `<div class="card muted">No songs uploaded yet.</div>` : d.songs.map(s => `
             <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div style="min-width:0;">
-                <div style="font-weight:800;font-size:14px;">${esc(s.title)}</div>
+              ${renderSongCover(s)}
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</div>
                 <div class="muted">${esc(getSongArtist(s))} • ${esc(s.genre || 'Afrobeats')}</div>
               </div>
               <button class="btn btn-sm btn-red" onclick="adminDeleteSong('${s.id}')">Delete</button>
@@ -1755,31 +1823,38 @@
           `).join('')}
         ` : ''}
 
-        ${state.adminTab === 'withdrawals' ? d.withdrawals.map(w => `
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;">
-              <strong>${formatNaira(w.amount)}</strong>
-              <span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span>
-            </div>
-            <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank)} - ${esc(w.account_number)})</div>
-            <div class="muted">VibezEarn Name: ${esc(w.users?.name || '')}</div>
-            ${w.status === 'pending' ? `
-              <div style="display:flex;gap:8px;margin-top:10px;">
-                <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
-                <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject & Refund</button>
+        ${state.adminTab === 'withdrawals' ? `
+          <div class="section-title"><span>Withdrawals Approval (${d.withdrawals.length})</span></div>
+          ${d.withdrawals.length === 0 ? `<div class="card muted">No withdrawal requests yet.</div>` : d.withdrawals.map(w => `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;">
+                <strong>${formatNaira(w.amount)}</strong>
+                <span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span>
               </div>
-            ` : ''}
-          </div>
-        `).join('') : ''}
-
-        ${state.adminTab === 'users' ? d.users.map(u => `
-          <div class="card" style="padding:12px 14px;">
-            <div style="font-weight:800;font-size:13px;">${esc(u.name)} (${esc(u.role)})</div>
-            <div class="purple-text" style="font-size:12px;margin-top:4px;">
-              Balance: ${formatNaira(getUserBalance(u))}
+              <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank)} - ${esc(w.account_number)})</div>
+              <div class="muted">VibezEarn Name: ${esc(w.users?.name || '')}</div>
+              ${w.status === 'pending' ? `
+                <div style="display:flex;gap:8px;margin-top:10px;">
+                  <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
+                  <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject & Refund</button>
+                </div>
+              ` : ''}
             </div>
-          </div>
-        `).join('') : ''}
+          `).join('')}
+        ` : ''}
+
+        ${state.adminTab === 'users' ? `
+          <div class="section-title"><span>Users List (${d.users.length})</span></div>
+          ${d.users.map(u => `
+            <div class="card" style="padding:12px 14px;">
+              <div style="font-weight:800;font-size:13px;">${esc(u.name)} (${esc(u.role)})</div>
+              ${u.phone ? `<div class="muted">${esc(u.phone)}</div>` : ''}
+              <div class="purple-text" style="font-size:12px;margin-top:4px;">
+                Balance: ${formatNaira(getUserBalance(u))}
+              </div>
+            </div>
+          `).join('')}
+        ` : ''}
 
         ${state.adminTab === 'settings' ? `
           <form class="card" onsubmit="handleSaveSettings(event)">
