@@ -15,74 +15,40 @@
       --text: #f8f7ff; --muted: #9ca3af; --green: #34d399; --red: #f87171; --amber: #fbbf24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .app-shell { max-width: 460px; margin: 0 auto; min-height: 100vh; background: var(--bg); }
     .brand-wrap { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
-    .brand-circle {
-      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-      display: inline-flex; align-items: center; justify-content: center;
-      box-shadow: 0 3px 12px rgba(124, 58, 237, 0.45);
-    }
+    .brand-circle { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #8b5cf6, #6d28d9); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(124, 58, 237, 0.45); }
     .brand-circle-lg { width: 76px; height: 76px; box-shadow: 0 8px 28px rgba(124, 58, 237, 0.55); }
     .brand-text { color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; line-height: 1; }
     .brand-text-lg { font-size: 30px; margin-top: 14px; }
 
-    #splash-screen {
-      position: fixed; inset: 0; z-index: 9999; background: #090612;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      transition: opacity 0.35s ease, visibility 0.35s ease;
-    }
+    #splash-screen { position: fixed; inset: 0; z-index: 9999; background: #090612; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s ease; }
     #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .splash-sub { color: #c4b5fd; font-size: 13px; margin-top: 6px; letter-spacing: 0.4px; }
     .splash-bar { width: 120px; height: 4px; border-radius: 999px; background: #2e1065; margin-top: 22px; overflow: hidden; }
     .splash-bar-fill { width: 55%; height: 100%; background: #8b5cf6; border-radius: 999px; animation: slide 1s infinite ease-in-out; }
     @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(220%); } }
 
-    header.topbar {
-      position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; background: rgba(9, 6, 18, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
-    }
+    header.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(9, 6, 18, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
     .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .role-badge {
-      font-size: 11px; font-weight: 700; text-transform: capitalize; padding: 5px 10px; border-radius: 999px;
-      background: rgba(124, 58, 237, 0.25); border: 1px solid rgba(139, 92, 246, 0.45); color: var(--purple-soft);
-    }
-    .bal-pill {
-      font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
-      background: rgba(6, 78, 59, 0.6); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--green);
-    }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none;
-      border-radius: 12px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
-      color: #fff; background: var(--purple-dark); white-space: nowrap;
-    }
+    .role-badge { font-size: 11px; font-weight: 700; text-transform: capitalize; padding: 5px 10px; border-radius: 999px; background: rgba(124, 58, 237, 0.25); border: 1px solid rgba(139, 92, 246, 0.45); color: var(--purple-soft); }
+    .bal-pill { font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(6, 78, 59, 0.6); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--green); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 12px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer; color: #fff; background: var(--purple-dark); white-space: nowrap; }
     .btn:hover { background: var(--purple); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-full { width: 100%; }
     .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
     .btn-ghost { background: rgba(139, 92, 246, 0.14); border: 1px solid var(--border); color: var(--purple-soft); }
-    .btn-link {
-      background: none; border: none; color: var(--purple-soft); font-size: 12px;
-      font-weight: 600; cursor: pointer; text-decoration: underline; padding: 2px 0;
-    }
+    .btn-link { background: none; border: none; color: var(--purple-soft); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 2px 0; }
     .btn-green { background: #059669; }
     .btn-red { background: #dc2626; }
 
-    .input, .select {
-      width: 100%; background: #090612; border: 1px solid var(--border);
-      border-radius: 12px; padding: 11px 14px; color: #fff; font-size: 14px; outline: none;
-    }
+    .input, .select { width: 100%; background: #090612; border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; color: #fff; font-size: 14px; outline: none; }
     .input:focus, .select:focus { border-color: var(--purple); }
     .pw-wrap { position: relative; display: flex; align-items: center; }
     .pw-wrap .input { padding-right: 44px; }
-    .pw-eye {
-      position: absolute; right: 10px; background: none; border: none; cursor: pointer;
-      font-size: 17px; line-height: 1; padding: 4px; color: var(--purple-soft);
-    }
+    .pw-eye { position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 17px; line-height: 1; padding: 4px; color: var(--purple-soft); }
     .field { margin-bottom: 13px; }
     .field-label { display: block; font-size: 12px; color: #d1d5db; margin-bottom: 6px; font-weight: 600; }
 
@@ -95,57 +61,27 @@
     .green-text { color: var(--green); }
     .red-text { color: var(--red); }
 
-    .alert {
-      border-radius: 12px; padding: 10px 13px; font-size: 12px; margin-bottom: 14px;
-      border: 1px solid var(--border); background: rgba(88, 28, 135, 0.35); color: #e9d5ff;
-    }
+    .alert { border-radius: 12px; padding: 10px 13px; font-size: 12px; margin-bottom: 14px; border: 1px solid var(--border); background: rgba(88, 28, 135, 0.35); color: #e9d5ff; }
     .alert-error { background: rgba(127, 29, 29, 0.45); border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
     .alert-success { background: rgba(6, 78, 59, 0.5); border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
 
-    .tabs-2, .tabs-4 {
-      display: grid; gap: 5px; background: var(--card); border: 1px solid var(--border);
-      padding: 4px; border-radius: 14px; margin-bottom: 14px;
-    }
+    .tabs-2, .tabs-4 { display: grid; gap: 5px; background: var(--card); border: 1px solid var(--border); padding: 4px; border-radius: 14px; margin-bottom: 14px; }
     .tabs-2 { grid-template-columns: 1fr 1fr; }
     .tabs-4 { grid-template-columns: repeat(4, 1fr); }
-    .tab-btn {
-      background: transparent; border: none; color: var(--muted);
-      padding: 9px 4px; font-size: 12px; font-weight: 700; border-radius: 10px; cursor: pointer;
-    }
+    .tab-btn { background: transparent; border: none; color: var(--muted); padding: 9px 4px; font-size: 12px; font-weight: 700; border-radius: 10px; cursor: pointer; }
     .tab-btn.active { background: var(--purple-dark); color: #fff; }
 
-    .genre-row {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px;
-      scrollbar-width: none;
-    }
+    .genre-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
     .genre-row::-webkit-scrollbar { display: none; }
-    .genre-chip {
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 700;
-      white-space: nowrap; cursor: pointer;
-    }
+    .genre-chip { border: 1px solid var(--border); background: var(--card); color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
     .genre-chip.active { background: var(--purple-dark); color: #fff; border-color: var(--purple); }
 
-    .song-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 12px; margin-bottom: 10px; text-align: left; color: #fff; cursor: pointer;
-    }
+    .song-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-bottom: 10px; text-align: left; color: #fff; cursor: pointer; }
     .song-row.active { border-color: var(--purple); background: rgba(124, 58, 237, 0.2); }
-    .song-cover {
-      width: 48px; height: 48px; border-radius: 12px; object-fit: cover;
-      background: linear-gradient(135deg, #2e1065, #5b21b6);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
-    }
+    .song-cover { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: linear-gradient(135deg, #2e1065, #5b21b6); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
     .song-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .song-title {
-      display: block; font-size: 14px; font-weight: 700; line-height: 1.3; color: #ffffff;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .song-artist {
-      display: block; font-size: 12px; line-height: 1.3; color: var(--muted);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .song-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.3; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .song-artist { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .song-listens { display: block; font-size: 11px; line-height: 1.2; color: var(--purple-soft); }
 
     .badge { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; flex-shrink: 0; white-space: nowrap; }
@@ -155,35 +91,18 @@
 
     .player-top { display: flex; align-items: center; gap: 12px; }
     .player-timer { font-size: 12px; font-weight: 700; color: var(--purple-soft); flex-shrink: 0; white-space: nowrap; }
-    .play-btn {
-      width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--purple-dark);
-      color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; flex-shrink: 0;
-      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.45);
-    }
+    .play-btn { width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--purple-dark); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 16px rgba(124, 58, 237, 0.45); }
     .progress-track { width: 100%; height: 8px; border-radius: 999px; background: #2e1065; overflow: hidden; margin-top: 12px; }
     .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #8b5cf6, #d946ef); transition: width 0.25s linear; }
     .player-footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-top: 8px; gap: 8px; }
 
-    .ad-overlay {
-      position: fixed; inset: 0; z-index: 9500; background: rgba(9, 6, 18, 0.9);
-      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
-    .ad-card {
-      width: 100%; max-width: 390px; background: #160e29; border: 1px solid var(--purple);
-      border-radius: 20px; padding: 20px; text-align: center;
-      box-shadow: 0 12px 40px rgba(124, 58, 237, 0.4);
-    }
+    .ad-overlay { position: fixed; inset: 0; z-index: 9500; background: #090612; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .ad-inner { width: 100%; max-width: 420px; background: #130d22; border: 1px solid var(--purple); border-radius: 22px; padding: 22px; text-align: center; box-shadow: 0 16px 48px rgba(124, 58, 237, 0.4); }
+    .ad-banner-box { margin: 16px 0; border-radius: 16px; padding: 28px 18px; background: linear-gradient(135deg, #7c3aed, #4c1d95 55%, #ea580c); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35); }
+    .ad-countdown { font-size: 14px; font-weight: 800; color: var(--purple-soft); margin-bottom: 14px; }
 
-    nav.bottom-nav {
-      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 100%; max-width: 460px; z-index: 60;
-      background: rgba(17, 11, 32, 0.96); backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px;
-    }
-    .nav-item {
-      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
-      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 10px; cursor: pointer;
-    }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 460px; z-index: 60; background: rgba(17, 11, 32, 0.96); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px; }
+    .nav-item { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 10px; cursor: pointer; }
     .nav-item.active { color: var(--purple); }
     .nav-icon { font-size: 17px; }
     .hidden { display: none !important; }
@@ -204,7 +123,7 @@
     <div class="splash-bar"><div class="splash-bar-fill"></div></div>
   </div>
 
-  <!-- AD MODAL (Shown after every 5 listens) -->
+  <!-- FULL-SCREEN IN-HOUSE AD MODAL (Every 5th listen) -->
   <div id="ad-modal" class="ad-overlay hidden"></div>
 
   <div class="app-shell">
@@ -239,9 +158,7 @@
     ];
 
     const safeFetch = async (url, options = {}) => {
-      if (!navigator.onLine) {
-        throw new Error('Check internet connection');
-      }
+      if (!navigator.onLine) throw new Error('Check internet connection');
       const headers = new Headers(options.headers || {});
       if (SUPABASE_ANON_KEY.startsWith('sb_publishable_') && headers.get('Authorization') === 'Bearer ' + SUPABASE_ANON_KEY) {
         headers.delete('Authorization');
@@ -255,11 +172,7 @@
 
     const sb = (window.supabase && SUPABASE_URL.startsWith('https://'))
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-          auth: {
-            persistSession: true,
-            autoRefreshToken: true,
-            detectSessionInUrl: true
-          },
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
           global: { fetch: safeFetch }
         })
       : null;
@@ -289,25 +202,19 @@
         listener_reward: 8,
         owner_reward: 12,
         ad_interval: 5,
-        ad_title: 'VibezEarn Sponsor',
-        ad_message: 'Discover trending Afrobeats & Amapiano hits on VibezEarn!',
+        ad_title: 'Advertise Your Business Here - Contact VibezEarn',
+        ad_message: 'Reach thousands of active music lovers daily on VibezEarn.',
         ad_url: ''
       },
-      sessionListens: 0,
+      pendingAdSong: null,
       adTimer: 0,
       adIntervalId: null,
       adminData: { songs: [], withdrawals: [], users: [], ownerRevenue: 0 },
       banner: null,
       player: {
-        playing: false,
-        elapsed: 0,
-        maxWatched: 0,
-        claiming: false,
-        hasClaimedThisPlay: false,
-        mutedWarning: false,
-        statusMsg: '',
-        timerId: null,
-        audio: new Audio()
+        playing: false, elapsed: 0, maxWatched: 0, claiming: false,
+        hasClaimedThisPlay: false, mutedWarning: false, statusMsg: '',
+        timerId: null, audio: new Audio()
       }
     };
 
@@ -323,70 +230,35 @@
       });
     }
 
-    function isAdmin(u) {
-      return String(u?.role || '').trim().toLowerCase() === 'admin';
-    }
-
-    function getUserBalance(u) {
-      if (!u) return 0;
-      return Number(u.balance ?? u.balance_earnings ?? u.earnings_balance ?? 0);
-    }
-
+    function isAdmin(u) { return String(u?.role || '').trim().toLowerCase() === 'admin'; }
+    function getUserBalance(u) { return u ? Number(u.balance ?? u.balance_earnings ?? u.earnings_balance ?? 0) : 0; }
     function getBalanceColumn(u) {
       if (u && 'balance' in u) return 'balance';
       if (u && 'balance_earnings' in u) return 'balance_earnings';
       if (u && 'earnings_balance' in u) return 'earnings_balance';
       return 'balance';
     }
-
-    function getSongReward(song) {
-      return Number(song?.earned ?? song?.per_listen ?? song?.reward ?? song?.price ?? state.settings.listener_reward ?? 8);
-    }
-
-    function getSongArtist(s) {
-      return s?.artist_name || s?.artist || 'Unknown Artist';
-    }
-
-    function getSongCover(s) {
-      return s?.cover_url || s?.cover || null;
-    }
-
-    function getSongAudio(s) {
-      return s?.audio_url || s?.audio || '';
-    }
+    function getSongReward(song) { return Number(song?.earned ?? song?.per_listen ?? song?.reward ?? song?.price ?? state.settings.listener_reward ?? 8); }
+    function getSongArtist(s) { return s?.artist_name || s?.artist || 'Unknown Artist'; }
+    function getSongCover(s) { return s?.cover_url || s?.cover || null; }
+    function getSongAudio(s) { return s?.audio_url || s?.audio || ''; }
 
     function getSongExpiryInfo(song) {
-      if (!song || !song.expires_at) {
-        return { active: false, daysLeft: 0 };
-      }
+      if (!song || !song.expires_at) return { active: false, daysLeft: 0 };
       const diffMs = new Date(song.expires_at).getTime() - Date.now();
-      if (Number.isNaN(diffMs) || diffMs <= 0) {
-        return { active: false, daysLeft: 0 };
-      }
-      const daysLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-      return { active: true, daysLeft };
+      if (Number.isNaN(diffMs) || diffMs <= 0) return { active: false, daysLeft: 0 };
+      return { active: true, daysLeft: Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24))) };
     }
-
-    function isSongActive(song) {
-      return getSongExpiryInfo(song).active;
-    }
+    function isSongActive(song) { return getSongExpiryInfo(song).active; }
 
     function isNetworkError(err) {
       if (!navigator.onLine) return true;
       const msg = String(err?.message || err || '').toLowerCase();
-      return (
-        msg.includes('failed to fetch') ||
-        msg.includes('networkerror') ||
-        msg.includes('load failed') ||
-        msg.includes('network request failed') ||
-        msg.includes('check internet connection') ||
-        err?.name === 'AuthRetryableFetchError'
-      );
+      return msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed') || msg.includes('network request failed') || msg.includes('check internet connection') || err?.name === 'AuthRetryableFetchError';
     }
 
     function formatError(err, fallback = 'Something went wrong. Please try again.') {
-      if (isNetworkError(err)) return 'Check internet connection';
-      return err?.message || fallback;
+      return isNetworkError(err) ? 'Check internet connection' : (err?.message || fallback);
     }
 
     function setBanner(text, type = 'info') {
@@ -395,88 +267,44 @@
     }
 
     function togglePasswordVisibility(which) {
-      if (which === 'login') {
-        syncLoginFields();
-        state.showLoginPw = !state.showLoginPw;
-      } else if (which === 'signup') {
-        syncSignupFields();
-        state.showSignupPw = !state.showSignupPw;
-      } else {
-        const el = document.getElementById('reset-password');
-        if (el) state.resetPw = el.value;
-        state.showResetPw = !state.showResetPw;
-      }
+      if (which === 'login') { syncLoginFields(); state.showLoginPw = !state.showLoginPw; }
+      else if (which === 'signup') { syncSignupFields(); state.showSignupPw = !state.showSignupPw; }
+      else { const el = document.getElementById('reset-password'); if (el) state.resetPw = el.value; state.showResetPw = !state.showResetPw; }
       render();
     }
 
     function renderSongCover(song) {
       const cover = getSongCover(song);
-      if (cover) {
-        return `<img class="song-cover" src="${esc(cover)}" alt="${esc(song.title)}" />`;
-      }
-      return `
-        <div class="song-cover">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M9 18V5l12-2v13" stroke="#c4b5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="6" cy="18" r="3" fill="#c4b5fd"/>
-            <circle cx="18" cy="16" r="3" fill="#c4b5fd"/>
-          </svg>
-        </div>
-      `;
+      if (cover) return `<img class="song-cover" src="${esc(cover)}" alt="${esc(song.title)}" />`;
+      return `<div class="song-cover"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="#c4b5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#c4b5fd"/><circle cx="18" cy="16" r="3" fill="#c4b5fd"/></svg></div>`;
     }
 
     async function fetchUserFromUsersTable(authUser) {
       if (!authUser || !sb) return null;
-
-      const { data: byId, error: idErr } = await sb
-        .from('users')
-        .select('*')
-        .eq('id', authUser.id)
-        .maybeSingle();
-
+      const { data: byId, error: idErr } = await sb.from('users').select('*').eq('id', authUser.id).maybeSingle();
       if (!idErr && byId) return byId;
 
       const phoneMeta = authUser.phone || authUser.user_metadata?.phone;
       if (phoneMeta) {
         const cleanPhone = String(phoneMeta).replace(/^\+234/, '0');
-        const { data: byPhone } = await sb
-          .from('users')
-          .select('*')
-          .or(`phone.eq.${phoneMeta},phone.eq.${cleanPhone}`)
-          .limit(1);
+        const { data: byPhone } = await sb.from('users').select('*').or(`phone.eq.${phoneMeta},phone.eq.${cleanPhone}`).limit(1);
         if (byPhone && byPhone[0]) return byPhone[0];
       }
-
       if (authUser.email) {
         try {
-          const { data: byEmail } = await sb
-            .from('users')
-            .select('*')
-            .ilike('email', authUser.email)
-            .limit(1);
+          const { data: byEmail } = await sb.from('users').select('*').ilike('email', authUser.email).limit(1);
           if (byEmail && byEmail[0]) return byEmail[0];
         } catch (_e) {}
       }
-
       return null;
     }
 
     async function createNewListenerRow(authUser, fallbackName) {
       const name = (fallbackName || authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Listener').trim();
-      let res = await sb
-        .from('users')
-        .insert({ id: authUser.id, name, role: 'listener', balance: 0 })
-        .select()
-        .maybeSingle();
-
+      let res = await sb.from('users').insert({ id: authUser.id, name, role: 'listener', balance: 0 }).select().maybeSingle();
       if (res.error) {
-        res = await sb
-          .from('users')
-          .insert({ id: authUser.id, name, role: 'listener', balance_earnings: 0 })
-          .select()
-          .maybeSingle();
+        res = await sb.from('users').insert({ id: authUser.id, name, role: 'listener', balance_earnings: 0 }).select().maybeSingle();
       }
-
       return res.data || { id: authUser.id, name, role: 'listener', balance: 0 };
     }
 
@@ -494,12 +322,7 @@
       }, 1500);
 
       setupAudioListeners();
-
-      if (!sb) {
-        state.loading = false;
-        setBanner('Check internet connection', 'error');
-        return;
-      }
+      if (!sb) { state.loading = false; setBanner('Check internet connection', 'error'); return; }
 
       try {
         const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
@@ -509,33 +332,22 @@
         if (session?.user) {
           state.authEmail = session.user.email || '';
           state.user = await fetchUserFromUsersTable(session.user);
-          if (isAdmin(state.user)) {
-            state.view = 'admin';
-            state.adminTab = 'upload';
-          }
+          if (isAdmin(state.user)) { state.view = 'admin'; state.adminTab = 'upload'; }
         }
-
-        if (isRecoveryUrl) {
-          state.view = 'auth';
-          state.authMode = 'reset';
-        }
+        if (isRecoveryUrl) { state.view = 'auth'; state.authMode = 'reset'; }
 
         sb.auth.onAuthStateChange(async (event, newSession) => {
           if (event === 'PASSWORD_RECOVERY') {
-            state.view = 'auth';
-            state.authMode = 'reset';
+            state.view = 'auth'; state.authMode = 'reset';
             state.banner = { type: 'info', text: 'Enter your new password below.' };
-            render();
-            return;
+            render(); return;
           }
           if (state.authBusy) return;
           if (newSession?.user) {
             state.authEmail = newSession.user.email || '';
             if (!state.user || state.user.id !== newSession.user.id) {
               state.user = await fetchUserFromUsersTable(newSession.user);
-              if (state.view === 'auth' && state.authMode !== 'reset') {
-                state.view = isAdmin(state.user) ? 'admin' : 'feed';
-              }
+              if (state.view === 'auth' && state.authMode !== 'reset') state.view = isAdmin(state.user) ? 'admin' : 'feed';
               if (state.view === 'admin') await loadAdminData();
               await loadFeedData();
               render();
@@ -547,9 +359,7 @@
         if (state.view === 'admin') await loadAdminData();
         await loadFeedData();
       } catch (err) {
-        if (isNetworkError(err)) {
-          state.banner = { type: 'error', text: 'Check internet connection' };
-        }
+        if (isNetworkError(err)) state.banner = { type: 'error', text: 'Check internet connection' };
       } finally {
         state.loading = false;
         render();
@@ -560,13 +370,10 @@
       if (!sb) return;
       try {
         const { data } = await sb.from('settings').select('*').limit(1);
-        if (data && data[0]) {
-          state.settings = { ...state.settings, ...data[0] };
-        }
+        if (data && data[0]) state.settings = { ...state.settings, ...data[0] };
       } catch (_e) {}
     }
 
-    // Immediately refresh logged-in user's row (and balance) from `users` table where id = auth.uid()
     async function refreshUserFromDb() {
       if (!sb) return;
       try {
@@ -575,15 +382,9 @@
         if (!uid) return;
 
         const { data, error } = await sb.from('users').select('*').eq('id', uid).maybeSingle();
-        if (!error && data) {
-          state.user = data;
-        }
+        if (!error && data) state.user = data;
 
-        const { data: listens } = await sb
-          .from('listens')
-          .select('song_id')
-          .eq('user_id', uid);
-
+        const { data: listens } = await sb.from('listens').select('song_id').eq('user_id', uid);
         state.earnedSongIds = new Set((listens || []).map(l => l.song_id));
       } catch (_e) {}
     }
@@ -594,16 +395,8 @@
 
       try {
         const nowIso = new Date().toISOString();
-        const { data: songs, error } = await sb
-          .from('songs')
-          .select('*')
-          .gt('expires_at', nowIso)
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          state.songs = [];
-          return;
-        }
+        const { data: songs, error } = await sb.from('songs').select('*').gt('expires_at', nowIso).order('created_at', { ascending: false });
+        if (error) { state.songs = []; return; }
 
         state.songs = (songs || []).filter(s => (!s.status || s.status === 'approved') && isSongActive(s));
         const filtered = getFilteredSongs();
@@ -627,12 +420,8 @@
     function selectGenre(genre) {
       state.selectedGenre = genre;
       const list = getFilteredSongs();
-      if (list.length > 0 && !list.some(s => s.id === state.activeSong?.id)) {
-        selectSong(list[0], false);
-      } else if (list.length === 0) {
-        cancelPlayerBeforeLeaving();
-        state.activeSong = null;
-      }
+      if (list.length > 0 && !list.some(s => s.id === state.activeSong?.id)) selectSong(list[0], false);
+      else if (list.length === 0) { cancelPlayerBeforeLeaving(); state.activeSong = null; }
       render();
     }
 
@@ -647,24 +436,13 @@
     }
 
     async function navigate(view) {
-      if (view === 'admin' && !isAdmin(state.user)) {
-        return setBanner('Admin access only.', 'error');
-      }
-
-      // Leaving Feed or switching views cancels any unfinished 45s timer without earning
-      if (state.view === 'feed' && view !== 'feed') {
-        cancelPlayerBeforeLeaving();
-      }
+      if (view === 'admin' && !isAdmin(state.user)) return setBanner('Admin access only.', 'error');
+      if (state.view === 'feed' && view !== 'feed') cancelPlayerBeforeLeaving();
 
       state.banner = null;
       state.view = view;
-      if (view === 'auth' && state.authMode === 'forgot') {
-        state.authMode = 'login';
-      }
-
-      if (!sb) {
-        return setBanner('Check internet connection', 'error');
-      }
+      if (view === 'auth' && state.authMode === 'forgot') state.authMode = 'login';
+      if (!sb) return setBanner('Check internet connection', 'error');
 
       try {
         if (view === 'feed') {
@@ -672,44 +450,29 @@
           await loadFeedData();
         } else if (view === 'wallet' && state.user) {
           await refreshUserFromDb();
-          const { data: listens } = await sb
-            .from('listens')
-            .select('*, songs(title, artist_name)')
-            .eq('user_id', state.user.id)
-            .order('created_at', { ascending: false })
-            .limit(30);
+          const { data: listens } = await sb.from('listens').select('*, songs(title, artist_name)').eq('user_id', state.user.id).order('created_at', { ascending: false }).limit(30);
           state.myListens = listens || [];
         } else if (view === 'withdraw' && state.user) {
           await refreshUserFromDb();
-          const { data: rows } = await sb
-            .from('withdrawals')
-            .select('*')
-            .eq('user_id', state.user.id)
-            .order('created_at', { ascending: false });
+          const { data: rows } = await sb.from('withdrawals').select('*').eq('user_id', state.user.id).order('created_at', { ascending: false });
           state.withdrawals = rows || [];
         } else if (view === 'admin' && isAdmin(state.user)) {
           await loadAdminData();
         }
       } catch (err) {
-        if (isNetworkError(err)) {
-          return setBanner('Check internet connection', 'error');
-        }
+        if (isNetworkError(err)) return setBanner('Check internet connection', 'error');
       }
-
       render();
     }
 
     function syncLoginFields() {
-      const e = document.getElementById('login-email');
-      const pw = document.getElementById('login-password');
+      const e = document.getElementById('login-email'), pw = document.getElementById('login-password');
       if (e) state.loginForm.email = e.value;
       if (pw) state.loginForm.password = pw.value;
     }
 
     function syncSignupFields() {
-      const n = document.getElementById('signup-name');
-      const e = document.getElementById('signup-email');
-      const pw = document.getElementById('signup-password');
+      const n = document.getElementById('signup-name'), e = document.getElementById('signup-email'), pw = document.getElementById('signup-password');
       if (n) state.signupForm.name = n.value;
       if (e) state.signupForm.email = e.value;
       if (pw) state.signupForm.password = pw.value;
@@ -719,85 +482,53 @@
       e.preventDefault();
       if (state.authBusy) return;
       syncSignupFields();
-
-      if (!sb || !navigator.onLine) {
-        return setBanner('Check internet connection', 'error');
-      }
+      if (!sb || !navigator.onLine) return setBanner('Check internet connection', 'error');
 
       const name = state.signupForm.name.trim();
       const email = state.signupForm.email.trim().toLowerCase();
       const password = state.signupForm.password;
+      if (!name || !email || password.length < 6) return setBanner('Enter your full name, valid email, and password (min 6 chars).', 'error');
 
-      if (!name || !email || password.length < 6) {
-        return setBanner('Enter your full name, valid email, and password (min 6 chars).', 'error');
-      }
-
-      state.authBusy = true;
-      state.banner = null;
-      render();
+      state.authBusy = true; state.banner = null; render();
 
       try {
-        const { data, error } = await sb.auth.signUp({
-          email,
-          password,
-          options: { data: { name, role: 'listener' } }
-        });
-
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, role: 'listener' } } });
         const msg = String(error?.message || '').toLowerCase();
-        const emailAlreadyExists =
-          msg.includes('already registered') ||
-          msg.includes('already exists') ||
-          msg.includes('already been registered') ||
-          (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+        const emailAlreadyExists = msg.includes('already registered') || msg.includes('already exists') || msg.includes('already been registered') || (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
 
         if (emailAlreadyExists) {
-          state.authBusy = false;
-          state.loginForm.email = email;
-          state.loginForm.password = '';
-          state.authMode = 'login';
+          state.authBusy = false; state.loginForm.email = email; state.loginForm.password = ''; state.authMode = 'login';
           return setBanner('Account already exists, please Login', 'info');
         }
-
         if (error) {
           state.authBusy = false;
-          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
-          return setBanner(error.message, 'error');
+          return setBanner(isNetworkError(error) ? 'Check internet connection' : error.message, 'error');
         }
 
         const authUser = data?.user;
-        if (!authUser) {
-          state.authBusy = false;
-          return setBanner('Could not create account. Please try again.', 'error');
-        }
+        if (!authUser) { state.authBusy = false; return setBanner('Could not create account. Please try again.', 'error'); }
 
         if (!data.session) {
           const signInRes = await sb.auth.signInWithPassword({ email, password });
           if (signInRes.error) {
             state.authBusy = false;
             if (isNetworkError(signInRes.error)) return setBanner('Check internet connection', 'error');
-            state.loginForm.email = email;
-            state.authMode = 'login';
+            state.loginForm.email = email; state.authMode = 'login';
             return setBanner(signInRes.error.message, 'info');
           }
         }
 
         let profile = await fetchUserFromUsersTable(authUser);
-        if (!profile) {
-          profile = await createNewListenerRow(authUser, name);
-        }
+        if (!profile) profile = await createNewListenerRow(authUser, name);
 
-        state.authEmail = email;
-        state.user = profile;
-        state.earnedSongIds = new Set();
-        state.signupForm = { name: '', email: '', password: '' };
-        state.authBusy = false;
+        state.authEmail = email; state.user = profile; state.earnedSongIds = new Set();
+        state.signupForm = { name: '', email: '', password: '' }; state.authBusy = false;
         state.view = isAdmin(profile) ? 'admin' : 'feed';
         state.banner = { type: 'success', text: 'Account created! Welcome to VibezEarn.' };
         render();
         void loadFeedData().then(() => render());
       } catch (err) {
-        state.authBusy = false;
-        setBanner(formatError(err, 'Could not create account.'), 'error');
+        state.authBusy = false; setBanner(formatError(err, 'Could not create account.'), 'error');
       }
     }
 
@@ -805,200 +536,121 @@
       e.preventDefault();
       if (state.authBusy) return;
       syncLoginFields();
-
-      if (!sb || !navigator.onLine) {
-        return setBanner('Check internet connection', 'error');
-      }
+      if (!sb || !navigator.onLine) return setBanner('Check internet connection', 'error');
 
       const email = state.loginForm.email.trim().toLowerCase();
       const password = state.loginForm.password;
+      if (!email || !password) return setBanner('Enter your email and password.', 'error');
 
-      if (!email || !password) {
-        return setBanner('Enter your email and password.', 'error');
-      }
-
-      state.authBusy = true;
-      state.banner = null;
-      render();
+      state.authBusy = true; state.banner = null; render();
 
       try {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
-
         if (!error && data?.user) {
           const profile = await fetchUserFromUsersTable(data.user);
-          if (!profile) {
-            state.authBusy = false;
-            return setBanner('User profile not found in users table for this account.', 'error');
-          }
+          if (!profile) { state.authBusy = false; return setBanner('User profile not found in users table for this account.', 'error'); }
 
-          state.authEmail = data.user.email || email;
-          state.user = profile;
-          state.loginForm = { email: '', password: '' };
-          state.authBusy = false;
-          state.view = isAdmin(profile) ? 'admin' : 'feed';
-          state.adminTab = 'upload';
+          state.authEmail = data.user.email || email; state.user = profile;
+          state.loginForm = { email: '', password: '' }; state.authBusy = false;
+          state.view = isAdmin(profile) ? 'admin' : 'feed'; state.adminTab = 'upload';
           state.banner = { type: 'success', text: `Welcome back ${profile.name}` };
-
-          if (isAdmin(profile)) {
-            await loadAdminData();
-            render();
-          } else {
-            render();
-            void loadFeedData().then(() => render());
-          }
+          if (isAdmin(profile)) { await loadAdminData(); render(); }
+          else { render(); void loadFeedData().then(() => render()); }
           return;
         }
 
-        if (error && isNetworkError(error)) {
-          state.authBusy = false;
-          return setBanner('Check internet connection', 'error');
-        }
+        if (error && isNetworkError(error)) { state.authBusy = false; return setBanner('Check internet connection', 'error'); }
 
         try {
-          const { data: directUsers } = await sb
-            .from('users')
-            .select('*')
-            .ilike('email', email)
-            .eq('password', password)
-            .limit(1);
-
+          const { data: directUsers } = await sb.from('users').select('*').ilike('email', email).eq('password', password).limit(1);
           if (directUsers && directUsers[0]) {
             const profile = directUsers[0];
-            state.authEmail = email;
-            state.user = profile;
-            state.loginForm = { email: '', password: '' };
-            state.authBusy = false;
-            state.view = isAdmin(profile) ? 'admin' : 'feed';
-            state.adminTab = 'upload';
+            state.authEmail = email; state.user = profile;
+            state.loginForm = { email: '', password: '' }; state.authBusy = false;
+            state.view = isAdmin(profile) ? 'admin' : 'feed'; state.adminTab = 'upload';
             state.banner = { type: 'success', text: `Welcome back ${profile.name}` };
             if (isAdmin(profile)) await loadAdminData();
-            await loadFeedData();
-            render();
-            return;
+            await loadFeedData(); render(); return;
           }
         } catch (_e) {}
 
         state.authBusy = false;
         const msg = String(error?.message || '').toLowerCase();
-        if (msg.includes('invalid login credentials') || !error) {
-          return setBanner('Invalid email or password.', 'error');
-        }
-        return setBanner(error.message, 'error');
+        return setBanner((msg.includes('invalid login credentials') || !error) ? 'Invalid email or password.' : error.message, 'error');
       } catch (err) {
-        state.authBusy = false;
-        setBanner(formatError(err, 'Login failed. Please try again.'), 'error');
+        state.authBusy = false; setBanner(formatError(err, 'Login failed. Please try again.'), 'error');
       }
     }
 
     function openForgotPassword() {
       syncLoginFields();
       state.forgotEmail = state.loginForm.email || '';
-      state.authMode = 'forgot';
-      state.banner = null;
-      render();
+      state.authMode = 'forgot'; state.banner = null; render();
     }
 
     async function handleForgotPassword(e) {
       e.preventDefault();
       if (state.authBusy) return;
       if (!sb || !navigator.onLine) return setBanner('Check internet connection', 'error');
-
       const emailInput = document.getElementById('forgot-email');
       const email = (emailInput ? emailInput.value : state.forgotEmail).trim().toLowerCase();
       state.forgotEmail = email;
       if (!email) return setBanner('Enter your email address.', 'error');
 
-      state.authBusy = true;
-      state.banner = null;
-      render();
-
+      state.authBusy = true; state.banner = null; render();
       try {
         const redirectTo = window.location.href.split('#')[0].split('?')[0];
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
         state.authBusy = false;
-
-        if (error) {
-          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
-          return setBanner(error.message, 'error');
-        }
-
-        state.loginForm.email = email;
-        state.authMode = 'login';
+        if (error) return setBanner(isNetworkError(error) ? 'Check internet connection' : error.message, 'error');
+        state.loginForm.email = email; state.authMode = 'login';
         setBanner(`Password reset link sent to ${email}. Check your inbox or spam folder.`, 'success');
       } catch (err) {
-        state.authBusy = false;
-        setBanner(formatError(err, 'Could not send reset link.'), 'error');
+        state.authBusy = false; setBanner(formatError(err, 'Could not send reset link.'), 'error');
       }
     }
 
     async function handleSaveNewPassword(e) {
       e.preventDefault();
       if (state.authBusy) return;
-
       const pwInput = document.getElementById('reset-password');
       const newPassword = pwInput ? pwInput.value : state.resetPw;
       state.resetPw = newPassword;
+      if (!newPassword || newPassword.length < 6) return setBanner('Password must be at least 6 characters.', 'error');
 
-      if (!newPassword || newPassword.length < 6) {
-        return setBanner('Password must be at least 6 characters.', 'error');
-      }
-
-      state.authBusy = true;
-      state.banner = null;
-      render();
-
+      state.authBusy = true; state.banner = null; render();
       try {
         const { data, error } = await sb.auth.updateUser({ password: newPassword });
         state.authBusy = false;
-        if (error) {
-          if (isNetworkError(error)) return setBanner('Check internet connection', 'error');
-          return setBanner(error.message, 'error');
-        }
-
-        if (data?.user) {
-          state.authEmail = data.user.email || '';
-          state.user = await fetchUserFromUsersTable(data.user);
-        }
-
+        if (error) return setBanner(isNetworkError(error) ? 'Check internet connection' : error.message, 'error');
+        if (data?.user) { state.authEmail = data.user.email || ''; state.user = await fetchUserFromUsersTable(data.user); }
         window.history.replaceState({}, document.title, window.location.pathname);
-        state.resetPw = '';
-        state.view = isAdmin(state.user) ? 'admin' : 'feed';
-        state.authMode = 'login';
+        state.resetPw = ''; state.view = isAdmin(state.user) ? 'admin' : 'feed'; state.authMode = 'login';
         if (isAdmin(state.user)) await loadAdminData();
         await loadFeedData();
         setBanner('Password updated! You are now logged in.', 'success');
       } catch (err) {
-        state.authBusy = false;
-        setBanner(formatError(err, 'Could not update password.'), 'error');
+        state.authBusy = false; setBanner(formatError(err, 'Could not update password.'), 'error');
       }
     }
 
     async function handleLogout() {
       cancelPlayerBeforeLeaving();
-      if (sb) {
-        try { await sb.auth.signOut(); } catch (_e) {}
-      }
-      state.user = null;
-      state.authEmail = '';
-      state.earnedSongIds = new Set();
-      state.view = 'auth';
-      state.authMode = 'login';
-      state.banner = null;
+      clearAdState();
+      if (sb) { try { await sb.auth.signOut(); } catch (_e) {} }
+      state.user = null; state.authEmail = ''; state.earnedSongIds = new Set();
+      state.view = 'auth'; state.authMode = 'login'; state.banner = null;
       render();
     }
 
-    // =========================================================================
-    // 45-SECOND STRICT PLAYER LOGIC (No earning on pause/skip/switch/close < 45s)
-    // =========================================================================
+    // 45-SECOND STRICT PLAYER LOGIC + IN-HOUSE ADS ON EVERY 5TH LISTEN
     function setupAudioListeners() {
       const audio = state.player.audio;
-
       audio.addEventListener('seeking', () => {
         if (state.player.playing && state.player.elapsed < 45 && Math.abs(audio.currentTime - state.player.maxWatched) > 1.5) {
           cancelCurrentListen('Skipped before 45s. Timer cancelled — no earning.');
         }
       });
-
       audio.addEventListener('volumechange', () => {
         if (state.player.playing && (audio.muted || audio.volume === 0)) {
           cancelCurrentListen('Audio muted before 45s. Timer cancelled — no earning.');
@@ -1006,27 +658,18 @@
           updatePlayerUI();
         }
       });
-
       audio.addEventListener('ended', () => {
-        if (state.player.elapsed < 45) {
-          cancelCurrentListen('Song ended before 45s. No earning recorded.');
-        } else {
-          clearPlayerTimer();
-          state.player.playing = false;
-          updatePlayerUI();
-        }
+        if (state.player.elapsed < 45) cancelCurrentListen('Song ended before 45s. No earning recorded.');
+        else { clearPlayerTimer(); state.player.playing = false; updatePlayerUI(); }
       });
-
       window.addEventListener('beforeunload', () => {
         cancelPlayerBeforeLeaving();
+        clearAdState();
       });
     }
 
     function clearPlayerTimer() {
-      if (state.player.timerId) {
-        clearInterval(state.player.timerId);
-        state.player.timerId = null;
-      }
+      if (state.player.timerId) { clearInterval(state.player.timerId); state.player.timerId = null; }
     }
 
     function cancelCurrentListen(message = '') {
@@ -1037,9 +680,7 @@
       state.player.playing = false;
       state.player.elapsed = 0;
       state.player.maxWatched = 0;
-      if (message) {
-        state.player.statusMsg = message;
-      }
+      if (message) state.player.statusMsg = message;
       updatePlayerUI();
     }
 
@@ -1067,21 +708,16 @@
 
     async function togglePlay() {
       if (!state.activeSong) return;
-      if (state.adTimer > 0) return;
+      if (state.pendingAdSong) return;
       const audio = state.player.audio;
 
-      // Pausing BEFORE 45 seconds cancels the timer and gives NO earning
       if (state.player.playing) {
         cancelCurrentListen('Paused before 45s. Listen full 45s to earn.');
         return;
       }
 
-      if (audio.muted || audio.volume === 0) {
-        audio.muted = false;
-        audio.volume = 1;
-      }
+      if (audio.muted || audio.volume === 0) { audio.muted = false; audio.volume = 1; }
 
-      // Fresh play session
       state.player.elapsed = 0;
       state.player.maxWatched = 0;
       state.player.hasClaimedThisPlay = false;
@@ -1096,24 +732,18 @@
 
         clearPlayerTimer();
         state.player.timerId = setInterval(async () => {
-          if (!state.player.playing) {
-            clearPlayerTimer();
-            return;
-          }
-
+          if (!state.player.playing) { clearPlayerTimer(); return; }
           if (audio.muted || audio.volume === 0) {
             cancelCurrentListen('Audio muted before 45s. Timer cancelled — no earning.');
             state.player.mutedWarning = true;
             updatePlayerUI();
             return;
           }
-
           if (!audio.paused) {
             state.player.maxWatched = Math.max(state.player.maxWatched, audio.currentTime);
             state.player.elapsed += 1;
             updatePlayerUI();
 
-            // At exactly 45 seconds: stop & reset to 0:00, save ONE listen, do NOT auto-play next song
             if (state.player.elapsed >= 45) {
               clearPlayerTimer();
               audio.pause();
@@ -1123,14 +753,9 @@
               state.player.maxWatched = 0;
               updatePlayerUI();
 
-              if (
-                state.user &&
-                !isAdmin(state.user) &&
-                !state.player.hasClaimedThisPlay &&
-                !state.player.claiming
-              ) {
+              if (state.user && !isAdmin(state.user) && !state.player.hasClaimedThisPlay && !state.player.claiming) {
                 state.player.hasClaimedThisPlay = true;
-                await saveListen(state.activeSong);
+                await handleCompleted45sListen(state.activeSong);
               }
             }
           }
@@ -1142,14 +767,10 @@
       }
     }
 
-    // Called ONLY after 45 seconds completes
-    async function saveListen(song) {
+    // Check completed listens count in `listens` table: every 5th listen -> show Ad Modal BEFORE earning
+    async function handleCompleted45sListen(song) {
       if (!song || !state.user || state.player.claiming) return;
       state.player.claiming = true;
-
-      const reward = getSongReward(song);
-      const ownerReward = Number(state.settings.owner_reward ?? 12);
-      const adInterval = Math.max(1, Number(state.settings.ad_interval ?? 5));
 
       try {
         if (!isSongActive(song)) {
@@ -1163,7 +784,110 @@
         const { data: { user: authUser } } = await sb.auth.getUser();
         const authUid = authUser?.id || state.user.id;
 
-        // Save ONE listen to `listens` table with: user_id, song_id, earned
+        const { count: completedCount, error: countErr } = await sb
+          .from('listens')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', authUid);
+
+        if (countErr) throw countErr;
+
+        const nextListenNumber = (completedCount || 0) + 1;
+        const adInterval = Math.max(1, Number(state.settings.ad_interval ?? 5));
+
+        if (nextListenNumber % adInterval === 0) {
+          state.player.claiming = false;
+          openInHouseAdModal(song);
+          return;
+        }
+
+        await commitListenToSupabase(song);
+      } catch (err) {
+        state.player.claiming = false;
+        state.player.statusMsg = formatError(err, 'Could not process listen.');
+        render();
+      }
+    }
+
+    function openInHouseAdModal(song) {
+      cancelCurrentListen('');
+      state.pendingAdSong = song;
+      state.adTimer = 5;
+      renderAdModal();
+
+      if (state.adIntervalId) clearInterval(state.adIntervalId);
+      state.adIntervalId = setInterval(() => {
+        state.adTimer -= 1;
+        renderAdModal();
+        if (state.adTimer <= 0) {
+          clearInterval(state.adIntervalId);
+          state.adIntervalId = null;
+        }
+      }, 1000);
+    }
+
+    function clearAdState() {
+      if (state.adIntervalId) { clearInterval(state.adIntervalId); state.adIntervalId = null; }
+      state.pendingAdSong = null;
+      state.adTimer = 0;
+      const modal = document.getElementById('ad-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function claimAdReward() {
+      if (state.adTimer > 0 || !state.pendingAdSong || state.player.claiming) return;
+      const song = state.pendingAdSong;
+      clearAdState();
+      state.player.claiming = true;
+      await commitListenToSupabase(song);
+    }
+
+    function renderAdModal() {
+      const modal = document.getElementById('ad-modal');
+      if (!state.pendingAdSong) { modal.classList.add('hidden'); return; }
+      const reward = getSongReward(state.pendingAdSong);
+      const rewardText = Number.isInteger(reward) ? String(reward) : reward.toFixed(2);
+      const countdownNums = [5, 4, 3, 2, 1].filter(n => n <= state.adTimer).join('...');
+
+      modal.classList.remove('hidden');
+      modal.innerHTML = `
+        <div class="ad-inner">
+          <div style="font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c4b5fd;">Sponsored</div>
+
+          <div class="ad-banner-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" style="margin-bottom:10px;">
+              <path d="M12 2L15 8.5L22 9.3L17 14L18.5 21L12 17.5L5.5 21L7 14L2 9.3L9 8.5L12 2Z" fill="#ffffff"/>
+            </svg>
+            <div style="font-size:17px;font-weight:900;color:#ffffff;line-height:1.35;">
+              Advertise Your Business Here - Contact VibezEarn
+            </div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.85);margin-top:8px;">
+              ${esc(state.settings.ad_message || 'Reach thousands of active music lovers daily on VibezEarn.')}
+            </div>
+          </div>
+
+          <p class="muted" style="font-size:13px;color:#e9d5ff;margin-bottom:10px;">
+            Support VibezEarn - Watch this ad to earn
+          </p>
+
+          <div class="ad-countdown">
+            ${state.adTimer > 0 ? `Ad closes in ${countdownNums}` : 'Ad finished! Claim your earning below'}
+          </div>
+
+          <button class="btn btn-full" ${state.adTimer > 0 ? 'disabled' : ''} onclick="claimAdReward()">
+            ${state.adTimer > 0 ? `Please wait (${state.adTimer}s)` : `Close Ad & Claim ₦${rewardText}`}
+          </button>
+        </div>
+      `;
+    }
+
+    async function commitListenToSupabase(song) {
+      const reward = getSongReward(song);
+      const ownerReward = Number(state.settings.owner_reward ?? 12);
+
+      try {
+        const { data: { user: authUser } } = await sb.auth.getUser();
+        const authUid = authUser?.id || state.user.id;
+
         const { error: listenErr } = await sb.from('listens').insert({
           user_id: authUid,
           song_id: song.id,
@@ -1180,96 +904,35 @@
           throw listenErr;
         }
 
-        // Update listener balance in `users` table
-        const { data: freshListener, error: lFetchErr } = await sb
-          .from('users').select('*').eq('id', authUid).single();
+        const { data: freshListener, error: lFetchErr } = await sb.from('users').select('*').eq('id', authUid).single();
         if (lFetchErr) throw lFetchErr;
 
         const balCol = getBalanceColumn(freshListener);
-        const { error: lUpdErr } = await sb
-          .from('users')
-          .update({ [balCol]: getUserBalance(freshListener) + reward })
-          .eq('id', authUid);
+        const { error: lUpdErr } = await sb.from('users').update({ [balCol]: getUserBalance(freshListener) + reward }).eq('id', authUid);
         if (lUpdErr) throw lUpdErr;
 
-        // Update existing Owner/Admin balance (+₦12) in `users` table
-        const { data: adminRows } = await sb
-          .from('users').select('*').eq('role', 'admin').limit(1);
-
+        const { data: adminRows } = await sb.from('users').select('*').eq('role', 'admin').limit(1);
         const ownerRow = adminRows && adminRows[0];
         if (ownerRow && ownerRow.id !== authUid) {
           const ownerCol = getBalanceColumn(ownerRow);
-          await sb
-            .from('users')
-            .update({ [ownerCol]: getUserBalance(ownerRow) + ownerReward })
-            .eq('id', ownerRow.id);
+          await sb.from('users').update({ [ownerCol]: getUserBalance(ownerRow) + ownerReward }).eq('id', ownerRow.id);
         }
 
         if ('total_listens' in song) {
-          await sb
-            .from('songs')
-            .update({ total_listens: Number(song.total_listens || 0) + 1 })
-            .eq('id', song.id);
+          await sb.from('songs').update({ total_listens: Number(song.total_listens || 0) + 1 }).eq('id', song.id);
         }
 
-        // Immediately refresh user's balance from `users` table (NOT just local update)
         await refreshUserFromDb();
         state.earnedSongIds.add(song.id);
-        state.sessionListens += 1;
 
         const amountText = Number.isInteger(reward) ? String(reward) : reward.toFixed(2);
         state.player.statusMsg = `You earned ₦${amountText} from this song`;
-
-        if (state.sessionListens % adInterval === 0) {
-          showAdModal();
-        }
       } catch (err) {
         state.player.statusMsg = formatError(err, 'Could not record listen.');
       } finally {
         state.player.claiming = false;
         render();
       }
-    }
-
-    function showAdModal() {
-      cancelCurrentListen('');
-      state.adTimer = 5;
-      renderAdModal();
-
-      if (state.adIntervalId) clearInterval(state.adIntervalId);
-      state.adIntervalId = setInterval(() => {
-        state.adTimer -= 1;
-        renderAdModal();
-        if (state.adTimer <= 0) {
-          clearInterval(state.adIntervalId);
-          state.adIntervalId = null;
-        }
-      }, 1000);
-    }
-
-    function closeAdModal() {
-      if (state.adTimer > 0) return;
-      document.getElementById('ad-modal').classList.add('hidden');
-    }
-
-    function renderAdModal() {
-      const modal = document.getElementById('ad-modal');
-      modal.classList.remove('hidden');
-      modal.innerHTML = `
-        <div class="ad-card">
-          <span class="badge badge-purple" style="margin-bottom:10px;display:inline-block;">Sponsored Ad</span>
-          <h3 style="font-size:18px;font-weight:800;margin-bottom:8px;">${esc(state.settings.ad_title || 'VibezEarn Sponsor')}</h3>
-          <p class="muted" style="font-size:13px;line-height:1.5;margin-bottom:16px;">${esc(state.settings.ad_message || 'Discover trending tracks on VibezEarn!')}</p>
-          ${state.settings.ad_url ? `
-            <a href="${esc(state.settings.ad_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-full" style="margin-bottom:10px;text-decoration:none;">
-              Visit Sponsor
-            </a>
-          ` : ''}
-          <button class="btn btn-full" ${state.adTimer > 0 ? 'disabled' : ''} onclick="closeAdModal()">
-            ${state.adTimer > 0 ? `Continue Listening in ${state.adTimer}s` : 'Continue Listening'}
-          </button>
-        </div>
-      `;
     }
 
     function updatePlayerUI() {
@@ -1288,41 +951,29 @@
       elPct.textContent = `${pct}%`;
 
       elWarn.classList.toggle('hidden', !state.player.mutedWarning);
-      if (state.player.statusMsg) {
-        elMsg.textContent = state.player.statusMsg;
-        elMsg.classList.remove('hidden');
-      } else {
-        elMsg.classList.add('hidden');
-      }
+      if (state.player.statusMsg) { elMsg.textContent = state.player.statusMsg; elMsg.classList.remove('hidden'); }
+      else elMsg.classList.add('hidden');
     }
 
-    // ADMIN ONLY UPLOADS -> Songs bucket + covers bucket + songs table with 30-day expires_at
     async function handleAdminUploadSong(e) {
       e.preventDefault();
-      if (!isAdmin(state.user)) {
-        return setBanner('Only Admin can upload songs.', 'error');
-      }
+      if (!isAdmin(state.user)) return setBanner('Only Admin can upload songs.', 'error');
 
       const title = document.getElementById('song-title').value.trim();
       const artistName = document.getElementById('song-artist').value.trim();
       const genre = document.getElementById('song-genre').value;
       const audioFile = document.getElementById('song-audio').files[0];
       const coverFile = document.getElementById('song-cover').files[0];
-
-      if (!title || !artistName || !audioFile) {
-        return setBanner('Enter song title, artist name, and select an audio file.', 'error');
-      }
+      if (!title || !artistName || !audioFile) return setBanner('Enter song title, artist name, and select an audio file.', 'error');
 
       const btn = document.getElementById('upload-btn');
-      btn.disabled = true;
-      btn.textContent = 'Uploading to Supabase...';
+      btn.disabled = true; btn.textContent = 'Uploading to Supabase...';
 
       try {
         const cleanAudioName = audioFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const audioPath = `${Date.now()}_${cleanAudioName}`;
         const { error: audioErr } = await sb.storage.from('Songs').upload(audioPath, audioFile, { upsert: true });
         if (audioErr) throw audioErr;
-
         const audioUrl = sb.storage.from('Songs').getPublicUrl(audioPath).data.publicUrl;
 
         let coverUrl = null;
@@ -1335,70 +986,34 @@
         }
 
         const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-        let ins = await sb.from('songs').insert({
-          title,
-          artist_name: artistName,
-          genre,
-          audio_url: audioUrl,
-          cover_url: coverUrl,
-          status: 'approved',
-          uploaded_by: state.user.id,
-          expires_at: expiresAt
-        });
-
-        if (ins.error) {
-          ins = await sb.from('songs').insert({
-            title,
-            artist_name: artistName,
-            genre,
-            audio_url: audioUrl,
-            cover_url: coverUrl,
-            status: 'approved',
-            expires_at: expiresAt
-          });
-        }
-
-        if (ins.error) {
-          ins = await sb.from('songs').insert({
-            title,
-            artist_name: artistName,
-            audio_url: audioUrl,
-            cover_url: coverUrl,
-            expires_at: expiresAt
-          });
-        }
+        let ins = await sb.from('songs').insert({ title, artist_name: artistName, genre, audio_url: audioUrl, cover_url: coverUrl, status: 'approved', uploaded_by: state.user.id, expires_at: expiresAt });
+        if (ins.error) ins = await sb.from('songs').insert({ title, artist_name: artistName, genre, audio_url: audioUrl, cover_url: coverUrl, status: 'approved', expires_at: expiresAt });
+        if (ins.error) ins = await sb.from('songs').insert({ title, artist_name: artistName, audio_url: audioUrl, cover_url: coverUrl, expires_at: expiresAt });
         if (ins.error) throw ins.error;
 
         await loadAdminData();
         await loadFeedData();
         setBanner('Song uploaded (Active for 30 days) & published to all listeners!', 'success');
       } catch (err) {
-        btn.disabled = false;
-        btn.textContent = 'Upload & Publish Song';
+        btn.disabled = false; btn.textContent = 'Upload & Publish Song';
         setBanner(formatError(err, 'Song upload failed.'), 'error');
       }
     }
 
     async function handleWithdraw(e) {
       e.preventDefault();
-      if (!state.user || isAdmin(state.user)) {
-        return setBanner('Only Listeners can request listen earnings withdrawals.', 'error');
-      }
+      if (!state.user || isAdmin(state.user)) return setBanner('Only Listeners can request listen earnings withdrawals.', 'error');
 
       const amount = Number(document.getElementById('w-amount').value);
       const bank = document.getElementById('w-bank').value;
       const accountNumber = document.getElementById('w-acc-num').value.trim();
       const accountName = document.getElementById('w-acc-name').value.trim();
-
       if (amount < 1000) return setBanner('Minimum withdrawal is ₦1,000.', 'error');
 
       try {
         await refreshUserFromDb();
         const currentBal = getUserBalance(state.user);
-        if (currentBal < amount) {
-          return setBanner('Insufficient Earnings Balance.', 'error');
-        }
+        if (currentBal < amount) return setBanner('Insufficient Earnings Balance.', 'error');
 
         const nUser = state.user.name.toLowerCase().replace(/\s+/g, ' ').trim();
         const nAcc = accountName.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1406,21 +1021,11 @@
           return setBanner(`Account name (${accountName}) must match your VibezEarn name (${state.user.name}).`, 'error');
         }
 
-        const { error: wErr } = await sb.from('withdrawals').insert({
-          user_id: state.user.id,
-          amount,
-          account_name: accountName,
-          account_number: accountNumber,
-          bank,
-          status: 'pending'
-        });
+        const { error: wErr } = await sb.from('withdrawals').insert({ user_id: state.user.id, amount, account_name: accountName, account_number: accountNumber, bank, status: 'pending' });
         if (wErr) throw wErr;
 
         const col = getBalanceColumn(state.user);
-        const { error: balErr } = await sb
-          .from('users')
-          .update({ [col]: currentBal - amount })
-          .eq('id', state.user.id);
+        const { error: balErr } = await sb.from('users').update({ [col]: currentBal - amount }).eq('id', state.user.id);
         if (balErr) throw balErr;
 
         await navigate('withdraw');
@@ -1438,7 +1043,6 @@
         sb.from('users').select('*').order('created_at', { ascending: false }),
         sb.from('listens').select('*', { count: 'exact', head: true })
       ]);
-
       await loadSettings();
       const ownerRow = (u || []).find(usr => isAdmin(usr));
       const ownerRev = ownerRow ? getUserBalance(ownerRow) : (count || 0) * Number(state.settings.owner_reward ?? 12);
@@ -1459,11 +1063,8 @@
 
     async function adminReviewWithdrawal(wId, decision) {
       try {
-        const { data: w, error: fetchErr } = await sb
-          .from('withdrawals').select('*').eq('id', wId).single();
-        if (fetchErr || !w || w.status !== 'pending') {
-          return setBanner('Withdrawal not pending or not found.', 'error');
-        }
+        const { data: w, error: fetchErr } = await sb.from('withdrawals').select('*').eq('id', wId).single();
+        if (fetchErr || !w || w.status !== 'pending') return setBanner('Withdrawal not pending or not found.', 'error');
 
         const { error: updErr } = await sb.from('withdrawals').update({ status: decision }).eq('id', wId);
         if (updErr) throw updErr;
@@ -1473,9 +1074,7 @@
           const u = uRows && uRows[0];
           if (u) {
             const col = getBalanceColumn(u);
-            await sb.from('users')
-              .update({ [col]: getUserBalance(u) + Number(w.amount) })
-              .eq('id', w.user_id);
+            await sb.from('users').update({ [col]: getUserBalance(u) + Number(w.amount) }).eq('id', w.user_id);
           }
         }
         await loadAdminData();
@@ -1488,14 +1087,12 @@
     async function handleSaveSettings(e) {
       e.preventDefault();
       if (!isAdmin(state.user)) return;
-
       const updated = {
         ad_title: document.getElementById('set-ad-title').value.trim(),
         ad_message: document.getElementById('set-ad-msg').value.trim(),
         ad_url: document.getElementById('set-ad-url').value.trim(),
         ad_interval: Number(document.getElementById('set-ad-int').value || 5)
       };
-
       try {
         const { data: existing } = await sb.from('settings').select('id').limit(1);
         if (existing && existing[0]) {
@@ -1549,10 +1146,7 @@
 
     function renderBottomNav() {
       const nav = document.getElementById('bottom-nav');
-      if (!state.user) {
-        nav.classList.add('hidden');
-        return;
-      }
+      if (!state.user) { nav.classList.add('hidden'); return; }
       nav.classList.remove('hidden');
 
       const items = [{ id: 'feed', icon: '🎵', label: 'Feed', onclick: "navigate('feed')" }];
@@ -1568,12 +1162,7 @@
         const isActive = it.id === 'upload_shortcut'
           ? (state.view === 'admin' && state.adminTab === 'upload')
           : (state.view === it.id && !(state.view === 'admin' && state.adminTab === 'upload' && it.id === 'admin'));
-        return `
-          <button class="nav-item ${isActive ? 'active' : ''}" onclick="${it.onclick}">
-            <span class="nav-icon">${it.icon}</span>
-            <span>${it.label}</span>
-          </button>
-        `;
+        return `<button class="nav-item ${isActive ? 'active' : ''}" onclick="${it.onclick}"><span class="nav-icon">${it.icon}</span><span>${it.label}</span></button>`;
       }).join('');
     }
 
@@ -1592,11 +1181,7 @@
               <p style="font-size:22px;font-weight:900;margin:2px 0;">${formatNaira(getUserBalance(u))}</p>
               <p class="muted" style="font-size:11px;">${userIsAdmin ? 'Owner Balance (Admin)' : 'Available Balance'}</p>
             </div>
-            ${userIsAdmin ? `
-              <button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>
-            ` : `
-              <button class="btn btn-sm" onclick="navigate('wallet')">Balance</button>
-            `}
+            ${userIsAdmin ? `<button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>` : `<button class="btn btn-sm" onclick="navigate('wallet')">Balance</button>`}
           </div>
         ` : `
           <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
@@ -1627,9 +1212,7 @@
               }</span>
               <span id="player-pct">0%</span>
             </div>
-            <div id="player-mute-warn" class="alert alert-error hidden" style="margin-top:10px;margin-bottom:0;">
-              Audio muted! Unmute and turn up volume to earn.
-            </div>
+            <div id="player-mute-warn" class="alert alert-error hidden" style="margin-top:10px;margin-bottom:0;">Audio muted! Unmute and turn up volume to earn.</div>
             <div id="player-status-msg" class="alert hidden" style="margin-top:10px;margin-bottom:0;"></div>
           </div>
         ` : ''}
@@ -1640,9 +1223,7 @@
         </div>
 
         <div class="genre-row">
-          ${GENRES.map(g => `
-            <button class="genre-chip ${state.selectedGenre === g ? 'active' : ''}" onclick="selectGenre('${g}')">${g}</button>
-          `).join('')}
+          ${GENRES.map(g => `<button class="genre-chip ${state.selectedGenre === g ? 'active' : ''}" onclick="selectGenre('${g}')">${g}</button>`).join('')}
         </div>
 
         ${state.loading ? `
@@ -1673,11 +1254,7 @@
         <div style="text-align:center;margin-bottom:18px;">
           <div style="display:inline-flex;align-items:center;gap:10px;justify-content:center;">
             <span class="brand-circle" style="width:42px;height:42px;">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M9 18V5l12-2v13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="6" cy="18" r="3" fill="#ffffff"/>
-                <circle cx="18" cy="16" r="3" fill="#ffffff"/>
-              </svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#ffffff"/><circle cx="18" cy="16" r="3" fill="#ffffff"/></svg>
             </span>
             <span class="brand-text" style="font-size:24px;">VibezEarn</span>
           </div>
@@ -1691,14 +1268,9 @@
           <form class="card" onsubmit="handleForgotPassword(event)">
             <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">Reset Password</h2>
             <p class="muted" style="margin-bottom:14px;">Enter your email address and we will send you a password reset link.</p>
-            <div class="field">
-              <label class="field-label">Email Address</label>
-              <input id="forgot-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.forgotEmail)}" oninput="state.forgotEmail=this.value" />
-            </div>
+            <div class="field"><label class="field-label">Email Address</label><input id="forgot-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.forgotEmail)}" oninput="state.forgotEmail=this.value" /></div>
             <button class="btn btn-full" type="submit" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Sending...' : 'Send Reset Link'}</button>
-            <div style="text-align:center;margin-top:12px;">
-              <button type="button" class="btn-link" onclick="state.authMode='login';state.banner=null;render();">Back to Login</button>
-            </div>
+            <div style="text-align:center;margin-top:12px;"><button type="button" class="btn-link" onclick="state.authMode='login';state.banner=null;render();">Back to Login</button></div>
           </form>
         `;
       }
@@ -1730,32 +1302,21 @@
 
         ${state.authMode === 'login' ? `
           <form class="card" onsubmit="handleLogin(event)">
-            <div class="field">
-              <label class="field-label">Email Address</label>
-              <input id="login-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.loginForm.email)}" oninput="state.loginForm.email=this.value" />
-            </div>
+            <div class="field"><label class="field-label">Email Address</label><input id="login-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.loginForm.email)}" oninput="state.loginForm.email=this.value" /></div>
             <div class="field">
               <label class="field-label">Password</label>
               <div class="pw-wrap">
                 <input id="login-password" class="input" type="${state.showLoginPw ? 'text' : 'password'}" required value="${esc(state.loginForm.password)}" oninput="state.loginForm.password=this.value" />
                 <button type="button" class="pw-eye" onclick="togglePasswordVisibility('login')" aria-label="Show or hide password">👁️</button>
               </div>
-              <div style="text-align:right;margin-top:6px;">
-                <button type="button" class="btn-link" onclick="openForgotPassword()">Forgot Password?</button>
-              </div>
+              <div style="text-align:right;margin-top:6px;"><button type="button" class="btn-link" onclick="openForgotPassword()">Forgot Password?</button></div>
             </div>
             <button class="btn btn-full" type="submit" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Logging in...' : 'Login'}</button>
           </form>
         ` : `
           <form class="card" onsubmit="handleSignup(event)">
-            <div class="field">
-              <label class="field-label">Full Name (Must match Bank / OPay account name)</label>
-              <input id="signup-name" class="input" type="text" required placeholder="e.g. Chinedu Okafor" value="${esc(state.signupForm.name)}" oninput="state.signupForm.name=this.value" />
-            </div>
-            <div class="field">
-              <label class="field-label">Email Address</label>
-              <input id="signup-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.signupForm.email)}" oninput="state.signupForm.email=this.value" />
-            </div>
+            <div class="field"><label class="field-label">Full Name (Must match Bank / OPay account name)</label><input id="signup-name" class="input" type="text" required placeholder="e.g. Chinedu Okafor" value="${esc(state.signupForm.name)}" oninput="state.signupForm.name=this.value" /></div>
+            <div class="field"><label class="field-label">Email Address</label><input id="signup-email" class="input" type="email" required placeholder="you@example.com" value="${esc(state.signupForm.email)}" oninput="state.signupForm.email=this.value" /></div>
             <div class="field">
               <label class="field-label">Password (min 6 characters)</label>
               <div class="pw-wrap">
@@ -1811,34 +1372,17 @@
         </div>
 
         <form class="card" onsubmit="handleWithdraw(event)">
-          <div class="field">
-            <label class="field-label">Amount (Min ₦1,000)</label>
-            <input id="w-amount" class="input" type="number" min="1000" required value="1000" />
-          </div>
-          <div class="field">
-            <label class="field-label">OPay / Bank</label>
-            <select id="w-bank" class="select">
-              ${NIGERIAN_BANKS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label">10-Digit Account Number</label>
-            <input id="w-acc-num" class="input" type="text" maxlength="10" required placeholder="8012345678" />
-          </div>
-          <div class="field">
-            <label class="field-label">Account Name (Must match ${esc(u.name)})</label>
-            <input id="w-acc-name" class="input" type="text" required value="${esc(u.name)}" />
-          </div>
+          <div class="field"><label class="field-label">Amount (Min ₦1,000)</label><input id="w-amount" class="input" type="number" min="1000" required value="1000" /></div>
+          <div class="field"><label class="field-label">OPay / Bank</label><select id="w-bank" class="select">${NIGERIAN_BANKS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}</select></div>
+          <div class="field"><label class="field-label">10-Digit Account Number</label><input id="w-acc-num" class="input" type="text" maxlength="10" required placeholder="8012345678" /></div>
+          <div class="field"><label class="field-label">Account Name (Must match ${esc(u.name)})</label><input id="w-acc-name" class="input" type="text" required value="${esc(u.name)}" /></div>
           <button class="btn btn-full" type="submit">Request Withdrawal</button>
         </form>
 
         <div class="section-title"><span>Withdrawal History</span></div>
         ${state.withdrawals.length === 0 ? `<div class="card muted">No withdrawals requested yet.</div>` : state.withdrawals.map(w => `
           <div class="card" style="padding:12px 14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:14px;">${formatNaira(w.amount)}</strong>
-              <span class="badge badge-purple" style="text-transform:uppercase;">${esc(w.status)}</span>
-            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:14px;">${formatNaira(w.amount)}</strong><span class="badge badge-purple" style="text-transform:uppercase;">${esc(w.status)}</span></div>
             <div class="muted" style="margin-top:4px;">${esc(w.bank)} • ${esc(w.account_number)} (${esc(w.account_name)})</div>
           </div>
         `).join('')}
@@ -1846,9 +1390,7 @@
     }
 
     function renderAdminView() {
-      if (!isAdmin(state.user)) {
-        return `<div class="card red-text">Admin access only.</div>`;
-      }
+      if (!isAdmin(state.user)) return `<div class="card red-text">Admin access only.</div>`;
       const d = state.adminData;
       return `
         <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
@@ -1865,51 +1407,25 @@
             { id: 'withdrawals', label: 'Withdrawals' },
             { id: 'users', label: 'Users' },
             { id: 'settings', label: 'Settings' }
-          ].map(t => `
-            <button class="tab-btn ${state.adminTab === t.id ? 'active' : ''}" onclick="state.adminTab='${t.id}';render();">
-              ${t.label}
-            </button>
-          `).join('')}
+          ].map(t => `<button class="tab-btn ${state.adminTab === t.id ? 'active' : ''}" onclick="state.adminTab='${t.id}';render();">${t.label}</button>`).join('')}
         </div>
 
         ${state.adminTab === 'upload' ? `
           <form class="card" id="upload-form" onsubmit="handleAdminUploadSong(event)">
             <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Upload Song (30-Day Active)</h2>
-            <div class="field">
-              <label class="field-label">Song Title</label>
-              <input id="song-title" class="input" type="text" required placeholder="Enter song title" />
-            </div>
-            <div class="field">
-              <label class="field-label">Artist</label>
-              <input id="song-artist" class="input" type="text" required placeholder="Enter artist name" />
-            </div>
-            <div class="field">
-              <label class="field-label">Genre</label>
-              <select id="song-genre" class="select">
-                ${GENRES.filter(g => g !== 'All').map(g => `<option value="${g}">${g}</option>`).join('')}
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label">Audio File (→ Songs bucket)</label>
-              <input id="song-audio" class="input" type="file" accept="audio/*" required />
-            </div>
-            <div class="field">
-              <label class="field-label">Cover Image (→ covers bucket)</label>
-              <input id="song-cover" class="input" type="file" accept="image/*" />
-            </div>
+            <div class="field"><label class="field-label">Song Title</label><input id="song-title" class="input" type="text" required placeholder="Enter song title" /></div>
+            <div class="field"><label class="field-label">Artist</label><input id="song-artist" class="input" type="text" required placeholder="Enter artist name" /></div>
+            <div class="field"><label class="field-label">Genre</label><select id="song-genre" class="select">${GENRES.filter(g => g !== 'All').map(g => `<option value="${g}">${g}</option>`).join('')}</select></div>
+            <div class="field"><label class="field-label">Audio File (→ Songs bucket)</label><input id="song-audio" class="input" type="file" accept="audio/*" required /></div>
+            <div class="field"><label class="field-label">Cover Image (→ covers bucket)</label><input id="song-cover" class="input" type="file" accept="image/*" /></div>
             <button id="upload-btn" class="btn btn-full" type="submit">Upload & Publish Song</button>
           </form>
 
           <div class="section-title"><span>My Songs (${d.songs.length})</span></div>
           ${d.songs.length === 0 ? `<div class="card muted">No songs uploaded yet.</div>` : d.songs.map(s => {
             const exp = getSongExpiryInfo(s);
-            const badgeHtml = exp.active
-              ? `<span class="badge badge-green">Active - ${exp.daysLeft} days left</span>`
-              : `<span class="badge badge-red">Expired</span>`;
-            const expiryText = exp.active
-              ? `Expires in ${exp.daysLeft} days`
-              : `Expired • Hidden from listeners`;
-
+            const badgeHtml = exp.active ? `<span class="badge badge-green">Active - ${exp.daysLeft} days left</span>` : `<span class="badge badge-red">Expired</span>`;
+            const expiryText = exp.active ? `Expires in ${exp.daysLeft} days` : `Expired • Hidden from listeners`;
             return `
               <div class="card" style="display:flex;flex-direction:column;gap:10px;">
                 <div style="display:flex;align-items:center;gap:10px;">
@@ -1921,9 +1437,7 @@
                   </div>
                   ${badgeHtml}
                 </div>
-                <div style="display:flex;justify-content:flex-end;">
-                  <button class="btn btn-sm btn-red" onclick="adminDeleteSong('${s.id}')">Delete</button>
-                </div>
+                <div style="display:flex;justify-content:flex-end;"><button class="btn btn-sm btn-red" onclick="adminDeleteSong('${s.id}')">Delete</button></div>
               </div>
             `;
           }).join('')}
@@ -1933,10 +1447,7 @@
           <div class="section-title"><span>Withdrawals Approval (${d.withdrawals.length})</span></div>
           ${d.withdrawals.length === 0 ? `<div class="card muted">No withdrawal requests yet.</div>` : d.withdrawals.map(w => `
             <div class="card">
-              <div style="display:flex;justify-content:space-between;">
-                <strong>${formatNaira(w.amount)}</strong>
-                <span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span>
-              </div>
+              <div style="display:flex;justify-content:space-between;"><strong>${formatNaira(w.amount)}</strong><span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span></div>
               <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank)} - ${esc(w.account_number)})</div>
               <div class="muted">VibezEarn Name: ${esc(w.users?.name || '')}</div>
               ${w.status === 'pending' ? `
@@ -1955,9 +1466,7 @@
             <div class="card" style="padding:12px 14px;">
               <div style="font-weight:800;font-size:13px;">${esc(u.name)} (${esc(u.role)})</div>
               ${u.phone ? `<div class="muted">${esc(u.phone)}</div>` : ''}
-              <div class="purple-text" style="font-size:12px;margin-top:4px;">
-                Balance: ${formatNaira(getUserBalance(u))}
-              </div>
+              <div class="purple-text" style="font-size:12px;margin-top:4px;">Balance: ${formatNaira(getUserBalance(u))}</div>
             </div>
           `).join('')}
         ` : ''}
@@ -1965,22 +1474,10 @@
         ${state.adminTab === 'settings' ? `
           <form class="card" onsubmit="handleSaveSettings(event)">
             <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Ad & App Settings</h2>
-            <div class="field">
-              <label class="field-label">Ad Title</label>
-              <input id="set-ad-title" class="input" type="text" value="${esc(state.settings.ad_title || '')}" />
-            </div>
-            <div class="field">
-              <label class="field-label">Ad Message</label>
-              <input id="set-ad-msg" class="input" type="text" value="${esc(state.settings.ad_message || '')}" />
-            </div>
-            <div class="field">
-              <label class="field-label">Sponsor Link URL (Optional)</label>
-              <input id="set-ad-url" class="input" type="url" value="${esc(state.settings.ad_url || '')}" />
-            </div>
-            <div class="field">
-              <label class="field-label">Show Ad Every (Listens)</label>
-              <input id="set-ad-int" class="input" type="number" min="1" value="${Number(state.settings.ad_interval ?? 5)}" />
-            </div>
+            <div class="field"><label class="field-label">Ad Title</label><input id="set-ad-title" class="input" type="text" value="${esc(state.settings.ad_title || '')}" /></div>
+            <div class="field"><label class="field-label">Ad Message</label><input id="set-ad-msg" class="input" type="text" value="${esc(state.settings.ad_message || '')}" /></div>
+            <div class="field"><label class="field-label">Sponsor Link URL (Optional)</label><input id="set-ad-url" class="input" type="url" value="${esc(state.settings.ad_url || '')}" /></div>
+            <div class="field"><label class="field-label">Show Ad Every (Listens)</label><input id="set-ad-int" class="input" type="number" min="1" value="${Number(state.settings.ad_interval ?? 5)}" /></div>
             <button class="btn btn-full" type="submit">Save Settings</button>
           </form>
         ` : ''}
