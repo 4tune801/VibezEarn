@@ -990,7 +990,19 @@
       try {
         await refreshUserFromDb();
         const currentBal = getUserBalance(state.user);
-        if (currentBal < amount) return setBanner('Insufficient Earnings Balance.', 'error');
+
+        const { data: pendingRows } = await sb
+          .from('withdrawals')
+          .select('amount, status')
+          .eq('user_id', state.user.id);
+
+        const pendingTotal = (pendingRows || [])
+          .filter(r => String(r.status || '').trim().toLowerCase() === 'pending')
+          .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+
+        if (currentBal - pendingTotal < amount) {
+          return setBanner('Insufficient Earnings Balance.', 'error');
+        }
 
         const nUser = state.user.name.toLowerCase().replace(/\s+/g, ' ').trim();
         const nAcc = accountName.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1009,10 +1021,6 @@
           status: 'pending'
         });
         if (wErr) throw wErr;
-
-        const col = getBalanceColumn(state.user);
-        const { error: balErr } = await sb.from('users').update({ [col]: currentBal - amount }).eq('id', state.user.id);
-        if (balErr) throw balErr;
 
         await navigate('withdraw');
         setBanner('Withdrawal submitted! Awaiting Admin approval.', 'success');
@@ -1047,25 +1055,34 @@
       }
     }
 
+    // Only deduct users.balance when Admin approves AND previous status was 'pending'. If Reject, do NOT deduct.
     async function adminReviewWithdrawal(wId, decision) {
       try {
         const { data: w, error: fetchErr } = await sb.from('withdrawals').select('*').eq('id', wId).single();
-        const isPending = w && String(w.status || '').trim().toLowerCase() === 'pending';
-        if (fetchErr || !isPending) return setBanner('Withdrawal not pending or not found.', 'error');
+        const wasPending = w && String(w.status || '').trim().toLowerCase() === 'pending';
+        if (fetchErr || !wasPending) return setBanner('Withdrawal not pending or not found.', 'error');
 
         const { error: updErr } = await sb.from('withdrawals').update({ status: decision }).eq('id', wId);
         if (updErr) throw updErr;
 
-        if (decision === 'rejected') {
-          const { data: uRows } = await sb.from('users').select('*').eq('id', w.user_id).limit(1);
+        if (decision === 'approved' && wasPending) {
+          const { data: uRows, error: uErr } = await sb.from('users').select('*').eq('id', w.user_id).limit(1);
+          if (uErr) throw uErr;
           const u = uRows && uRows[0];
           if (u) {
             const col = getBalanceColumn(u);
-            await sb.from('users').update({ [col]: getUserBalance(u) + Number(w.amount) }).eq('id', w.user_id);
+            const newBal = Math.max(0, getUserBalance(u) - Number(w.amount));
+            const { error: balUpdErr } = await sb.from('users').update({ [col]: newBal }).eq('id', w.user_id);
+            if (balUpdErr) throw balUpdErr;
           }
         }
+
         await loadAdminData();
+        if (state.user && state.user.id === w.user_id) {
+          await refreshUserFromDb();
+        }
         render();
+        setBanner(decision === 'approved' ? 'Withdrawal approved and balance deducted.' : 'Withdrawal rejected.', 'success');
       } catch (err) {
         setBanner(formatError(err), 'error');
       }
