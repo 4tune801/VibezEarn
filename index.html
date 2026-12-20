@@ -147,6 +147,7 @@
     .badge { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; flex-shrink: 0; white-space: nowrap; }
     .badge-purple { background: rgba(139, 92, 246, 0.22); color: var(--purple-soft); }
     .badge-green { background: rgba(6, 78, 59, 0.7); color: var(--green); }
+    .badge-red { background: rgba(127, 29, 29, 0.7); color: #fecaca; }
 
     .player-top { display: flex; align-items: center; gap: 12px; }
     .player-timer { font-size: 12px; font-weight: 700; color: var(--purple-soft); flex-shrink: 0; white-space: nowrap; }
@@ -339,6 +340,23 @@
       return s?.audio_url || s?.audio || '';
     }
 
+    // 30-day expiry helpers
+    function getSongExpiryInfo(song) {
+      if (!song || !song.expires_at) {
+        return { active: false, daysLeft: 0 };
+      }
+      const diffMs = new Date(song.expires_at).getTime() - Date.now();
+      if (Number.isNaN(diffMs) || diffMs <= 0) {
+        return { active: false, daysLeft: 0 };
+      }
+      const daysLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+      return { active: true, daysLeft };
+    }
+
+    function isSongActive(song) {
+      return getSongExpiryInfo(song).active;
+    }
+
     function isNetworkError(err) {
       if (!navigator.onLine) return true;
       const msg = String(err?.message || err || '').toLowerCase();
@@ -393,11 +411,9 @@
       `;
     }
 
-    // Fetch existing user row from `users` table where id = auth.user.id (NO hardcoded role='listener')
     async function fetchUserFromUsersTable(authUser) {
       if (!authUser || !sb) return null;
 
-      // 1. Primary lookup: users where id = auth.user.id
       const { data: byId, error: idErr } = await sb
         .from('users')
         .select('*')
@@ -406,7 +422,6 @@
 
       if (!idErr && byId) return byId;
 
-      // 2. Fallback lookup if auth user has phone or email matching existing users row
       const phoneMeta = authUser.phone || authUser.user_metadata?.phone;
       if (phoneMeta) {
         const cleanPhone = String(phoneMeta).replace(/^\+234/, '0');
@@ -432,7 +447,6 @@
       return null;
     }
 
-    // Used ONLY for new signups when no row exists in `users`
     async function createNewListenerRow(authUser, fallbackName) {
       const name = (fallbackName || authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Listener').trim();
       let res = await sb
@@ -554,14 +568,17 @@
       } catch (_e) {}
     }
 
+    // Listener Feed: ONLY songs where expires_at > now() (hide expired songs completely, never delete)
     async function loadFeedData() {
       if (!sb) return;
       if (state.user) await refreshUserFromDb();
 
       try {
+        const nowIso = new Date().toISOString();
         const { data: songs, error } = await sb
           .from('songs')
           .select('*')
+          .gt('expires_at', nowIso)
           .order('created_at', { ascending: false });
 
         if (error) {
@@ -569,11 +586,12 @@
           return;
         }
 
-        state.songs = (songs || []).filter(s => !s.status || s.status === 'approved');
+        state.songs = (songs || []).filter(s => (!s.status || s.status === 'approved') && isSongActive(s));
         const filtered = getFilteredSongs();
         if (filtered.length > 0 && !filtered.some(s => s.id === state.activeSong?.id)) {
           selectSong(filtered[0], false);
         } else if (filtered.length === 0) {
+          stopPlayer();
           state.activeSong = null;
         }
       } catch (_e) {
@@ -582,8 +600,9 @@
     }
 
     function getFilteredSongs() {
-      if (state.selectedGenre === 'All') return state.songs;
-      return state.songs.filter(s => String(s.genre || 'Afrobeats').toLowerCase() === state.selectedGenre.toLowerCase());
+      const activeOnly = state.songs.filter(isSongActive);
+      if (state.selectedGenre === 'All') return activeOnly;
+      return activeOnly.filter(s => String(s.genre || 'Afrobeats').toLowerCase() === state.selectedGenre.toLowerCase());
     }
 
     function selectGenre(genre) {
@@ -591,6 +610,9 @@
       const list = getFilteredSongs();
       if (list.length > 0 && !list.some(s => s.id === state.activeSong?.id)) {
         selectSong(list[0], false);
+      } else if (list.length === 0) {
+        stopPlayer();
+        state.activeSong = null;
       }
       render();
     }
@@ -669,7 +691,6 @@
       if (pw) state.signupForm.password = pw.value;
     }
 
-    // SIGN UP (Listener only; never creates admin)
     async function handleSignup(e) {
       e.preventDefault();
       if (state.authBusy) return;
@@ -756,7 +777,6 @@
       }
     }
 
-    // LOGIN (Fetches role strictly from users table where id = auth.user.id)
     async function handleLogin(e) {
       e.preventDefault();
       if (state.authBusy) return;
@@ -810,7 +830,6 @@
           return setBanner('Check internet connection', 'error');
         }
 
-        // Fallback if user/admin row was stored directly in users table
         try {
           const { data: directUsers } = await sb
             .from('users')
@@ -1065,6 +1084,14 @@
       const adInterval = Math.max(1, Number(state.settings.ad_interval ?? 5));
 
       try {
+        if (!isSongActive(song)) {
+          state.player.claiming = false;
+          state.player.statusMsg = 'This song has expired.';
+          await loadFeedData();
+          render();
+          return;
+        }
+
         const { data: existingListens, error: checkErr } = await sb
           .from('listens')
           .select('id')
@@ -1210,7 +1237,7 @@
       }
     }
 
-    // ADMIN ONLY UPLOADS -> Songs bucket + covers bucket + songs table
+    // ADMIN ONLY UPLOADS -> Songs bucket + covers bucket + songs table with 30-day expires_at
     async function handleAdminUploadSong(e) {
       e.preventDefault();
       if (!isAdmin(state.user)) {
@@ -1248,6 +1275,8 @@
           coverUrl = sb.storage.from('covers').getPublicUrl(coverPath).data.publicUrl;
         }
 
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
         let ins = await sb.from('songs').insert({
           title,
           artist_name: artistName,
@@ -1255,7 +1284,8 @@
           audio_url: audioUrl,
           cover_url: coverUrl,
           status: 'approved',
-          uploaded_by: state.user.id
+          uploaded_by: state.user.id,
+          expires_at: expiresAt
         });
 
         if (ins.error) {
@@ -1265,7 +1295,8 @@
             genre,
             audio_url: audioUrl,
             cover_url: coverUrl,
-            status: 'approved'
+            status: 'approved',
+            expires_at: expiresAt
           });
         }
 
@@ -1274,14 +1305,15 @@
             title,
             artist_name: artistName,
             audio_url: audioUrl,
-            cover_url: coverUrl
+            cover_url: coverUrl,
+            expires_at: expiresAt
           });
         }
         if (ins.error) throw ins.error;
 
         await loadAdminData();
         await loadFeedData();
-        setBanner('Song uploaded to Songs bucket & published to all listeners!', 'success');
+        setBanner('Song uploaded (Active for 30 days) & published to all listeners!', 'success');
       } catch (err) {
         btn.disabled = false;
         btn.textContent = 'Upload & Publish Song';
@@ -1341,6 +1373,7 @@
 
     async function loadAdminData() {
       if (!sb) return;
+      // Admin fetches ALL songs (active and expired; expired songs are never deleted)
       const [{ data: s }, { data: w }, { data: u }, { count }] = await Promise.all([
         sb.from('songs').select('*').order('created_at', { ascending: false }),
         sb.from('withdrawals').select('*, users(name, role)').order('created_at', { ascending: false }),
@@ -1559,7 +1592,7 @@
         ${state.loading ? `
           <div class="card" style="text-align:center;padding:28px;"><p class="muted">Loading songs from Supabase...</p></div>
         ` : filtered.length === 0 ? `
-          <div class="card" style="text-align:center;padding:28px;"><p class="muted">No songs uploaded yet.</p></div>
+          <div class="card" style="text-align:center;padding:28px;"><p class="muted">No active songs available right now.</p></div>
         ` : filtered.map(song => {
           const earned = state.earnedSongIds.has(song.id);
           const isActive = state.activeSong?.id === song.id;
@@ -1784,7 +1817,7 @@
 
         ${state.adminTab === 'upload' ? `
           <form class="card" id="upload-form" onsubmit="handleAdminUploadSong(event)">
-            <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Upload Song (Admin Only)</h2>
+            <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Upload Song (30-Day Active)</h2>
             <div class="field">
               <label class="field-label">Song Title</label>
               <input id="song-title" class="input" type="text" required placeholder="Enter song title" />
@@ -1811,16 +1844,32 @@
           </form>
 
           <div class="section-title"><span>My Songs (${d.songs.length})</span></div>
-          ${d.songs.length === 0 ? `<div class="card muted">No songs uploaded yet.</div>` : d.songs.map(s => `
-            <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              ${renderSongCover(s)}
-              <div style="min-width:0;flex:1;">
-                <div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</div>
-                <div class="muted">${esc(getSongArtist(s))} • ${esc(s.genre || 'Afrobeats')}</div>
+          ${d.songs.length === 0 ? `<div class="card muted">No songs uploaded yet.</div>` : d.songs.map(s => {
+            const exp = getSongExpiryInfo(s);
+            const badgeHtml = exp.active
+              ? `<span class="badge badge-green">Active - ${exp.daysLeft} days left</span>`
+              : `<span class="badge badge-red">Expired</span>`;
+            const expiryText = exp.active
+              ? `Expires in ${exp.daysLeft} days`
+              : `Expired • Hidden from listeners`;
+
+            return `
+              <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${renderSongCover(s)}
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</div>
+                    <div class="muted">${esc(getSongArtist(s))} • ${esc(s.genre || 'Afrobeats')}</div>
+                    <div class="${exp.active ? 'purple-text' : 'red-text'}" style="font-size:11px;margin-top:2px;">${expiryText}</div>
+                  </div>
+                  ${badgeHtml}
+                </div>
+                <div style="display:flex;justify-content:flex-end;">
+                  <button class="btn btn-sm btn-red" onclick="adminDeleteSong('${s.id}')">Delete</button>
+                </div>
               </div>
-              <button class="btn btn-sm btn-red" onclick="adminDeleteSong('${s.id}')">Delete</button>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         ` : ''}
 
         ${state.adminTab === 'withdrawals' ? `
