@@ -1025,7 +1025,7 @@
       if (!sb) return;
       const [{ data: s }, { data: w }, { data: u }, { count }] = await Promise.all([
         sb.from('songs').select('*').order('created_at', { ascending: false }),
-        sb.from('withdrawals').select('*, users(name, role)').order('created_at', { ascending: false }),
+        sb.from('withdrawals').select('*').order('created_at', { ascending: false }),
         sb.from('users').select('*').order('created_at', { ascending: false }),
         sb.from('listens').select('*', { count: 'exact', head: true })
       ]);
@@ -1050,7 +1050,8 @@
     async function adminReviewWithdrawal(wId, decision) {
       try {
         const { data: w, error: fetchErr } = await sb.from('withdrawals').select('*').eq('id', wId).single();
-        if (fetchErr || !w || w.status !== 'pending') return setBanner('Withdrawal not pending or not found.', 'error');
+        const isPending = w && String(w.status || '').trim().toLowerCase() === 'pending';
+        if (fetchErr || !isPending) return setBanner('Withdrawal not pending or not found.', 'error');
 
         const { error: updErr } = await sb.from('withdrawals').update({ status: decision }).eq('id', wId);
         if (updErr) throw updErr;
@@ -1431,19 +1432,24 @@
 
         ${state.adminTab === 'withdrawals' ? `
           <div class="section-title"><span>Withdrawals Approval (${d.withdrawals.length})</span></div>
-          ${d.withdrawals.length === 0 ? `<div class="card muted">No withdrawal requests yet.</div>` : d.withdrawals.map(w => `
-            <div class="card">
-              <div style="display:flex;justify-content:space-between;"><strong>${formatNaira(w.amount)}</strong><span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span></div>
-              <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank_name || w.bank || '')} - ${esc(w.account_number)})</div>
-              <div class="muted">VibezEarn Name: ${esc(w.users?.name || w.name || '')}</div>
-              ${w.status === 'pending' ? `
-                <div style="display:flex;gap:8px;margin-top:10px;">
-                  <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
-                  <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject & Refund</button>
-                </div>
-              ` : ''}
-            </div>
-          `).join('')}
+          ${d.withdrawals.length === 0 ? `<div class="card muted">No withdrawal requests yet.</div>` : d.withdrawals.map(w => {
+            const isPending = String(w.status || '').trim().toLowerCase() === 'pending';
+            const userObj = d.users.find(u => u.id === w.user_id);
+            const displayName = userObj?.name || w.name || '';
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;"><strong>${formatNaira(w.amount)}</strong><span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status || 'pending')}</span></div>
+                <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank_name || w.bank || '')} - ${esc(w.account_number)})</div>
+                <div class="muted">VibezEarn Name: ${esc(displayName)}</div>
+                ${isPending ? `
+                  <div style="display:flex;gap:8px;margin-top:10px;">
+                    <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
+                    <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject & Refund</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
         ` : ''}
 
         ${state.adminTab === 'users' ? `
