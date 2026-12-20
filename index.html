@@ -46,10 +46,14 @@
       position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
       padding: 12px 16px; background: rgba(9, 6, 18, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
     }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .role-badge {
       font-size: 11px; font-weight: 700; text-transform: capitalize; padding: 5px 10px; border-radius: 999px;
       background: rgba(124, 58, 237, 0.25); border: 1px solid rgba(139, 92, 246, 0.45); color: var(--purple-soft);
+    }
+    .bal-pill {
+      font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+      background: rgba(6, 78, 59, 0.6); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--green);
     }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none;
@@ -295,8 +299,15 @@
       adminData: { songs: [], withdrawals: [], users: [], ownerRevenue: 0 },
       banner: null,
       player: {
-        playing: false, elapsed: 0, maxWatched: 0, claiming: false,
-        mutedWarning: false, statusMsg: '', timerId: null, audio: new Audio()
+        playing: false,
+        elapsed: 0,
+        maxWatched: 0,
+        claiming: false,
+        hasClaimedThisPlay: false,
+        mutedWarning: false,
+        statusMsg: '',
+        timerId: null,
+        audio: new Audio()
       }
     };
 
@@ -318,14 +329,18 @@
 
     function getUserBalance(u) {
       if (!u) return 0;
-      return Number(u.balance_earnings ?? u.earnings_balance ?? u.balance ?? 0);
+      return Number(u.balance ?? u.balance_earnings ?? u.earnings_balance ?? 0);
     }
 
     function getBalanceColumn(u) {
+      if (u && 'balance' in u) return 'balance';
       if (u && 'balance_earnings' in u) return 'balance_earnings';
       if (u && 'earnings_balance' in u) return 'earnings_balance';
-      if (u && 'balance' in u) return 'balance';
-      return 'balance_earnings';
+      return 'balance';
+    }
+
+    function getSongReward(song) {
+      return Number(song?.earned ?? song?.per_listen ?? song?.reward ?? song?.price ?? state.settings.listener_reward ?? 8);
     }
 
     function getSongArtist(s) {
@@ -340,7 +355,6 @@
       return s?.audio_url || s?.audio || '';
     }
 
-    // 30-day expiry helpers
     function getSongExpiryInfo(song) {
       if (!song || !song.expires_at) {
         return { active: false, daysLeft: 0 };
@@ -451,22 +465,23 @@
       const name = (fallbackName || authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Listener').trim();
       let res = await sb
         .from('users')
-        .insert({ id: authUser.id, name, role: 'listener', balance_earnings: 0 })
+        .insert({ id: authUser.id, name, role: 'listener', balance: 0 })
         .select()
         .maybeSingle();
 
       if (res.error) {
         res = await sb
           .from('users')
-          .insert({ id: authUser.id, name, role: 'listener', balance: 0 })
+          .insert({ id: authUser.id, name, role: 'listener', balance_earnings: 0 })
           .select()
           .maybeSingle();
       }
 
-      return res.data || { id: authUser.id, name, role: 'listener', balance_earnings: 0 };
+      return res.data || { id: authUser.id, name, role: 'listener', balance: 0 };
     }
 
     function openAdminUpload() {
+      cancelPlayerBeforeLeaving();
       state.view = 'admin';
       state.adminTab = 'upload';
       void navigate('admin');
@@ -551,24 +566,28 @@
       } catch (_e) {}
     }
 
+    // Immediately refresh logged-in user's row (and balance) from `users` table where id = auth.uid()
     async function refreshUserFromDb() {
-      if (!state.user || !sb) return;
+      if (!sb) return;
       try {
-        const { data, error } = await sb.from('users').select('*').eq('id', state.user.id).limit(1);
-        if (!error && data && data[0]) {
-          state.user = data[0];
+        const { data: { user: authUser } } = await sb.auth.getUser();
+        const uid = authUser?.id || state.user?.id;
+        if (!uid) return;
+
+        const { data, error } = await sb.from('users').select('*').eq('id', uid).maybeSingle();
+        if (!error && data) {
+          state.user = data;
         }
 
         const { data: listens } = await sb
           .from('listens')
           .select('song_id')
-          .eq('user_id', state.user.id);
+          .eq('user_id', uid);
 
         state.earnedSongIds = new Set((listens || []).map(l => l.song_id));
       } catch (_e) {}
     }
 
-    // Listener Feed: ONLY songs where expires_at > now() (hide expired songs completely, never delete)
     async function loadFeedData() {
       if (!sb) return;
       if (state.user) await refreshUserFromDb();
@@ -591,7 +610,7 @@
         if (filtered.length > 0 && !filtered.some(s => s.id === state.activeSong?.id)) {
           selectSong(filtered[0], false);
         } else if (filtered.length === 0) {
-          stopPlayer();
+          cancelPlayerBeforeLeaving();
           state.activeSong = null;
         }
       } catch (_e) {
@@ -611,7 +630,7 @@
       if (list.length > 0 && !list.some(s => s.id === state.activeSong?.id)) {
         selectSong(list[0], false);
       } else if (list.length === 0) {
-        stopPlayer();
+        cancelPlayerBeforeLeaving();
         state.activeSong = null;
       }
       render();
@@ -630,6 +649,11 @@
     async function navigate(view) {
       if (view === 'admin' && !isAdmin(state.user)) {
         return setBanner('Admin access only.', 'error');
+      }
+
+      // Leaving Feed or switching views cancels any unfinished 45s timer without earning
+      if (state.view === 'feed' && view !== 'feed') {
+        cancelPlayerBeforeLeaving();
       }
 
       state.banner = null;
@@ -813,7 +837,7 @@
           state.authBusy = false;
           state.view = isAdmin(profile) ? 'admin' : 'feed';
           state.adminTab = 'upload';
-          state.banner = { type: 'success', text: `Welcome back, ${profile.name}!` };
+          state.banner = { type: 'success', text: `Welcome back ${profile.name}` };
 
           if (isAdmin(profile)) {
             await loadAdminData();
@@ -846,7 +870,7 @@
             state.authBusy = false;
             state.view = isAdmin(profile) ? 'admin' : 'feed';
             state.adminTab = 'upload';
-            state.banner = { type: 'success', text: `Welcome back, ${profile.name}!` };
+            state.banner = { type: 'success', text: `Welcome back ${profile.name}` };
             if (isAdmin(profile)) await loadAdminData();
             await loadFeedData();
             render();
@@ -950,7 +974,7 @@
     }
 
     async function handleLogout() {
-      stopPlayer();
+      cancelPlayerBeforeLeaving();
       if (sb) {
         try { await sb.auth.signOut(); } catch (_e) {}
       }
@@ -963,29 +987,38 @@
       render();
     }
 
-    // AUDIO PLAYER + 45s LISTEN (Listener +₦8, Owner +₦12, Ad after 5 listens)
+    // =========================================================================
+    // 45-SECOND STRICT PLAYER LOGIC (No earning on pause/skip/switch/close < 45s)
+    // =========================================================================
     function setupAudioListeners() {
       const audio = state.player.audio;
+
       audio.addEventListener('seeking', () => {
-        if (audio.currentTime > state.player.maxWatched + 1.5) {
-          audio.currentTime = state.player.maxWatched;
-          state.player.statusMsg = 'Skipping forward is disabled while earning.';
-          updatePlayerUI();
+        if (state.player.playing && state.player.elapsed < 45 && Math.abs(audio.currentTime - state.player.maxWatched) > 1.5) {
+          cancelCurrentListen('Skipped before 45s. Timer cancelled — no earning.');
         }
       });
+
       audio.addEventListener('volumechange', () => {
-        if (audio.muted || audio.volume === 0) {
-          audio.pause();
-          state.player.playing = false;
+        if (state.player.playing && (audio.muted || audio.volume === 0)) {
+          cancelCurrentListen('Audio muted before 45s. Timer cancelled — no earning.');
           state.player.mutedWarning = true;
-          clearPlayerTimer();
           updatePlayerUI();
         }
       });
+
       audio.addEventListener('ended', () => {
-        state.player.playing = false;
-        clearPlayerTimer();
-        updatePlayerUI();
+        if (state.player.elapsed < 45) {
+          cancelCurrentListen('Song ended before 45s. No earning recorded.');
+        } else {
+          clearPlayerTimer();
+          state.player.playing = false;
+          updatePlayerUI();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        cancelPlayerBeforeLeaving();
       });
     }
 
@@ -996,10 +1029,23 @@
       }
     }
 
-    function stopPlayer() {
+    function cancelCurrentListen(message = '') {
       clearPlayerTimer();
-      state.player.audio.pause();
+      const audio = state.player.audio;
+      audio.pause();
+      try { audio.currentTime = 0; } catch (_e) {}
       state.player.playing = false;
+      state.player.elapsed = 0;
+      state.player.maxWatched = 0;
+      if (message) {
+        state.player.statusMsg = message;
+      }
+      updatePlayerUI();
+    }
+
+    function cancelPlayerBeforeLeaving() {
+      cancelCurrentListen('');
+      state.player.mutedWarning = false;
     }
 
     function selectSongById(id) {
@@ -1008,15 +1054,14 @@
     }
 
     function selectSong(song, shouldRender = true) {
-      stopPlayer();
+      cancelCurrentListen('');
       state.activeSong = song;
-      state.player.elapsed = 0;
-      state.player.maxWatched = 0;
       state.player.claiming = false;
+      state.player.hasClaimedThisPlay = false;
       state.player.mutedWarning = false;
       state.player.statusMsg = '';
       state.player.audio.src = getSongAudio(song);
-      state.player.audio.currentTime = 0;
+      try { state.player.audio.currentTime = 0; } catch (_e) {}
       if (shouldRender) render();
     }
 
@@ -1025,11 +1070,9 @@
       if (state.adTimer > 0) return;
       const audio = state.player.audio;
 
+      // Pausing BEFORE 45 seconds cancels the timer and gives NO earning
       if (state.player.playing) {
-        audio.pause();
-        state.player.playing = false;
-        clearPlayerTimer();
-        updatePlayerUI();
+        cancelCurrentListen('Paused before 45s. Listen full 45s to earn.');
         return;
       }
 
@@ -1038,48 +1081,73 @@
         audio.volume = 1;
       }
 
+      // Fresh play session
+      state.player.elapsed = 0;
+      state.player.maxWatched = 0;
+      state.player.hasClaimedThisPlay = false;
+      state.player.mutedWarning = false;
+      state.player.statusMsg = '';
+      try { audio.currentTime = 0; } catch (_e) {}
+
       try {
         await audio.play();
         state.player.playing = true;
-        state.player.mutedWarning = false;
+        updatePlayerUI();
 
         clearPlayerTimer();
         state.player.timerId = setInterval(async () => {
-          if (audio.muted || audio.volume === 0) {
-            audio.pause();
-            state.player.playing = false;
-            state.player.mutedWarning = true;
+          if (!state.player.playing) {
             clearPlayerTimer();
+            return;
+          }
+
+          if (audio.muted || audio.volume === 0) {
+            cancelCurrentListen('Audio muted before 45s. Timer cancelled — no earning.');
+            state.player.mutedWarning = true;
             updatePlayerUI();
             return;
           }
+
           if (!audio.paused) {
             state.player.maxWatched = Math.max(state.player.maxWatched, audio.currentTime);
-            if (state.player.elapsed < 45) {
-              state.player.elapsed += 1;
+            state.player.elapsed += 1;
+            updatePlayerUI();
+
+            // At exactly 45 seconds: stop & reset to 0:00, save ONE listen, do NOT auto-play next song
+            if (state.player.elapsed >= 45) {
+              clearPlayerTimer();
+              audio.pause();
+              try { audio.currentTime = 0; } catch (_e) {}
+              state.player.playing = false;
+              state.player.elapsed = 0;
+              state.player.maxWatched = 0;
               updatePlayerUI();
-            }
-            if (
-              state.player.elapsed >= 45 &&
-              state.user &&
-              !isAdmin(state.user) &&
-              !state.earnedSongIds.has(state.activeSong.id) &&
-              !state.player.claiming
-            ) {
-              await claimRealListen();
+
+              if (
+                state.user &&
+                !isAdmin(state.user) &&
+                !state.player.hasClaimedThisPlay &&
+                !state.player.claiming
+              ) {
+                state.player.hasClaimedThisPlay = true;
+                await saveListen(state.activeSong);
+              }
             }
           }
         }, 1000);
       } catch (_err) {
+        state.player.playing = false;
         state.player.statusMsg = 'Could not play audio URL. Check song audio link.';
+        updatePlayerUI();
       }
-      updatePlayerUI();
     }
 
-    async function claimRealListen() {
+    // Called ONLY after 45 seconds completes
+    async function saveListen(song) {
+      if (!song || !state.user || state.player.claiming) return;
       state.player.claiming = true;
-      const song = state.activeSong;
-      const listenerReward = Number(state.settings.listener_reward ?? 8);
+
+      const reward = getSongReward(song);
       const ownerReward = Number(state.settings.owner_reward ?? 12);
       const adInterval = Math.max(1, Number(state.settings.ad_interval ?? 5));
 
@@ -1092,56 +1160,44 @@
           return;
         }
 
-        const { data: existingListens, error: checkErr } = await sb
-          .from('listens')
-          .select('id')
-          .eq('user_id', state.user.id)
-          .eq('song_id', song.id)
-          .limit(1);
+        const { data: { user: authUser } } = await sb.auth.getUser();
+        const authUid = authUser?.id || state.user.id;
 
-        if (checkErr) throw checkErr;
-        if (existingListens && existingListens.length > 0) {
-          state.earnedSongIds.add(song.id);
-          state.player.claiming = false;
-          state.player.statusMsg = 'You already earned from this song.';
-          updatePlayerUI();
-          return;
-        }
-
-        let listenIns = await sb.from('listens').insert({
-          user_id: state.user.id,
+        // Save ONE listen to `listens` table with: user_id, song_id, earned
+        const { error: listenErr } = await sb.from('listens').insert({
+          user_id: authUid,
           song_id: song.id,
-          listener_earned: listenerReward,
-          owner_earned: ownerReward
+          earned: reward
         });
 
-        if (listenIns.error) {
-          listenIns = await sb.from('listens').insert({
-            user_id: state.user.id,
-            song_id: song.id
-          });
+        if (listenErr) {
+          const msg = String(listenErr.message || '').toLowerCase();
+          if (msg.includes('duplicate') || msg.includes('unique')) {
+            state.earnedSongIds.add(song.id);
+            state.player.statusMsg = 'You already earned from this song.';
+            return;
+          }
+          throw listenErr;
         }
-        if (listenIns.error) throw listenIns.error;
 
-        const { data: listenerRows, error: lFetchErr } = await sb
-          .from('users').select('*').eq('id', state.user.id).limit(1);
+        // Update listener balance in `users` table
+        const { data: freshListener, error: lFetchErr } = await sb
+          .from('users').select('*').eq('id', authUid).single();
         if (lFetchErr) throw lFetchErr;
 
-        const listenerRow = listenerRows && listenerRows[0];
-        if (listenerRow) {
-          const col = getBalanceColumn(listenerRow);
-          const { error: lUpdErr } = await sb
-            .from('users')
-            .update({ [col]: getUserBalance(listenerRow) + listenerReward })
-            .eq('id', state.user.id);
-          if (lUpdErr) throw lUpdErr;
-        }
+        const balCol = getBalanceColumn(freshListener);
+        const { error: lUpdErr } = await sb
+          .from('users')
+          .update({ [balCol]: getUserBalance(freshListener) + reward })
+          .eq('id', authUid);
+        if (lUpdErr) throw lUpdErr;
 
+        // Update existing Owner/Admin balance (+₦12) in `users` table
         const { data: adminRows } = await sb
           .from('users').select('*').eq('role', 'admin').limit(1);
 
         const ownerRow = adminRows && adminRows[0];
-        if (ownerRow) {
+        if (ownerRow && ownerRow.id !== authUid) {
           const ownerCol = getBalanceColumn(ownerRow);
           await sb
             .from('users')
@@ -1156,10 +1212,13 @@
             .eq('id', song.id);
         }
 
+        // Immediately refresh user's balance from `users` table (NOT just local update)
+        await refreshUserFromDb();
         state.earnedSongIds.add(song.id);
         state.sessionListens += 1;
-        await loadFeedData();
-        state.player.statusMsg = `₦${listenerReward.toFixed(2)} added to your Wallet!`;
+
+        const amountText = Number.isInteger(reward) ? String(reward) : reward.toFixed(2);
+        state.player.statusMsg = `You earned ₦${amountText} from this song`;
 
         if (state.sessionListens % adInterval === 0) {
           showAdModal();
@@ -1173,7 +1232,7 @@
     }
 
     function showAdModal() {
-      stopPlayer();
+      cancelCurrentListen('');
       state.adTimer = 5;
       renderAdModal();
 
@@ -1373,7 +1432,6 @@
 
     async function loadAdminData() {
       if (!sb) return;
-      // Admin fetches ALL songs (active and expired; expired songs are never deleted)
       const [{ data: s }, { data: w }, { data: u }, { count }] = await Promise.all([
         sb.from('songs').select('*').order('created_at', { ascending: false }),
         sb.from('withdrawals').select('*, users(name, role)').order('created_at', { ascending: false }),
@@ -1480,7 +1538,7 @@
       const el = document.getElementById('header-actions');
       if (state.user) {
         el.innerHTML = `
-          ${isAdmin(state.user) ? `<button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>` : ''}
+          ${isAdmin(state.user) ? `<button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>` : `<span class="bal-pill">${formatNaira(getUserBalance(state.user))}</span>`}
           <span class="role-badge">${esc(state.user.role)}</span>
           <button class="btn btn-sm btn-ghost" onclick="handleLogout()">Logout</button>
         `;
@@ -1502,7 +1560,7 @@
         items.push({ id: 'upload_shortcut', icon: '⬆', label: 'Upload', onclick: 'openAdminUpload()' });
         items.push({ id: 'admin', icon: '🛡', label: 'Admin', onclick: "navigate('admin')" });
       } else {
-        items.push({ id: 'wallet', icon: '👛', label: 'Wallet', onclick: "navigate('wallet')" });
+        items.push({ id: 'wallet', icon: '👛', label: 'Balance', onclick: "navigate('wallet')" });
         items.push({ id: 'withdraw', icon: '🏦', label: 'Withdraw', onclick: "navigate('withdraw')" });
       }
 
@@ -1522,23 +1580,22 @@
     function renderFeedView() {
       const u = state.user;
       const s = state.activeSong;
-      const alreadyEarned = s ? state.earnedSongIds.has(s.id) : false;
       const filtered = getFilteredSongs();
-      const reward = Number(state.settings.listener_reward ?? 8);
+      const reward = s ? getSongReward(s) : Number(state.settings.listener_reward ?? 8);
       const userIsAdmin = isAdmin(u);
 
       return `
         ${u ? `
           <div class="card card-highlight" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <div>
-              <p class="purple-text" style="font-size:12px;">Welcome, ${esc(u.name)}</p>
+              <p class="purple-text" style="font-size:12px;">Welcome back ${esc(u.name)}</p>
               <p style="font-size:22px;font-weight:900;margin:2px 0;">${formatNaira(getUserBalance(u))}</p>
-              <p class="muted" style="font-size:11px;">${userIsAdmin ? 'Owner Balance (Admin)' : 'Withdrawable Earnings'}</p>
+              <p class="muted" style="font-size:11px;">${userIsAdmin ? 'Owner Balance (Admin)' : 'Available Balance'}</p>
             </div>
             ${userIsAdmin ? `
               <button class="btn btn-sm" onclick="openAdminUpload()">⬆ Upload Song</button>
             ` : `
-              <button class="btn btn-sm" onclick="navigate('withdraw')">Withdraw</button>
+              <button class="btn btn-sm" onclick="navigate('wallet')">Balance</button>
             `}
           </div>
         ` : `
@@ -1566,8 +1623,7 @@
               <span>${
                 !u ? `Login as Listener to earn ₦${reward} per 45s listen`
                 : userIsAdmin ? `Preview mode (Listeners earn ₦${reward}/listen)`
-                : alreadyEarned ? `✓ Earned ₦${reward} from this song`
-                : `Listen 45s without mute or skip to earn ₦${reward}`
+                : `Listen 45s straight without pause or skip to earn ₦${reward}`
               }</span>
               <span id="player-pct">0%</span>
             </div>
@@ -1596,6 +1652,7 @@
         ` : filtered.map(song => {
           const earned = state.earnedSongIds.has(song.id);
           const isActive = state.activeSong?.id === song.id;
+          const songReward = getSongReward(song);
           return `
             <button class="song-row ${isActive ? 'active' : ''}" onclick="selectSongById('${song.id}')">
               ${renderSongCover(song)}
@@ -1604,7 +1661,7 @@
                 <span class="song-artist">${esc(getSongArtist(song))}</span>
                 <span class="song-listens">${esc(song.genre || 'Afrobeats')}</span>
               </div>
-              ${earned ? `<span class="badge badge-green">✓ Earned</span>` : `<span class="badge badge-purple">+₦${reward}</span>`}
+              ${earned ? `<span class="badge badge-green">✓ Earned</span>` : `<span class="badge badge-purple">+₦${songReward}</span>`}
             </button>
           `;
         }).join('')}
@@ -1718,7 +1775,7 @@
       const reward = Number(state.settings.listener_reward ?? 8);
 
       return `
-        <div class="section-title"><span>Your Wallet</span></div>
+        <div class="section-title"><span>Your Balance</span></div>
         <div class="card card-highlight">
           <div style="display:flex;justify-content:space-between;font-size:12px;">
             <span class="purple-text">Earnings Balance (Withdrawable)</span>
@@ -1735,7 +1792,7 @@
               <div style="font-size:12px;font-weight:700;">${esc(l.songs?.title || 'Song Listen')}</div>
               <div class="muted" style="font-size:10px;">${new Date(l.created_at).toLocaleString()}</div>
             </div>
-            <span class="green-text" style="font-size:12px;font-weight:800;">+₦${Number(l.listener_earned ?? reward).toFixed(2)}</span>
+            <span class="green-text" style="font-size:12px;font-weight:800;">+₦${Number(l.earned ?? l.listener_earned ?? reward).toFixed(2)}</span>
           </div>
         `).join('')}
       `;
