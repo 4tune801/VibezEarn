@@ -639,7 +639,6 @@
       render();
     }
 
-    // 45-SECOND STRICT PLAYER LOGIC + IN-HOUSE ADS ON EVERY 5TH LISTEN
     function setupAudioListeners() {
       const audio = state.player.audio;
       audio.addEventListener('seeking', () => {
@@ -763,7 +762,6 @@
       }
     }
 
-    // Check completed listens count in `listens` table: every 5th listen -> show Ad Modal BEFORE earning
     async function handleCompleted45sListen(song) {
       if (!song || !state.user || state.player.claiming) return;
       state.player.claiming = true;
@@ -1000,7 +998,16 @@
           return setBanner(`Account name (${accountName}) must match your VibezEarn name (${state.user.name}).`, 'error');
         }
 
-        const { error: wErr } = await sb.from('withdrawals').insert({ user_id: state.user.id, amount, account_name: accountName, account_number: accountNumber, bank, status: 'pending' });
+        const { error: wErr } = await sb.from('withdrawals').insert({
+          user_id: state.user.id,
+          name: state.user.name || '',
+          user_phone: state.user.phone || state.authEmail || '',
+          amount,
+          account_name: accountName,
+          account_number: accountNumber,
+          bank_name: bank,
+          status: 'pending'
+        });
         if (wErr) throw wErr;
 
         const col = getBalanceColumn(state.user);
@@ -1362,7 +1369,7 @@
         ${state.withdrawals.length === 0 ? `<div class="card muted">No withdrawals requested yet.</div>` : state.withdrawals.map(w => `
           <div class="card" style="padding:12px 14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:14px;">${formatNaira(w.amount)}</strong><span class="badge badge-purple" style="text-transform:uppercase;">${esc(w.status)}</span></div>
-            <div class="muted" style="margin-top:4px;">${esc(w.bank)} • ${esc(w.account_number)} (${esc(w.account_name)})</div>
+            <div class="muted" style="margin-top:4px;">${esc(w.bank_name || w.bank || '')} • ${esc(w.account_number)} (${esc(w.account_name)})</div>
           </div>
         `).join('')}
       `;
@@ -1427,8 +1434,8 @@
           ${d.withdrawals.length === 0 ? `<div class="card muted">No withdrawal requests yet.</div>` : d.withdrawals.map(w => `
             <div class="card">
               <div style="display:flex;justify-content:space-between;"><strong>${formatNaira(w.amount)}</strong><span class="purple-text" style="font-size:11px;text-transform:uppercase;">${esc(w.status)}</span></div>
-              <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank)} - ${esc(w.account_number)})</div>
-              <div class="muted">VibezEarn Name: ${esc(w.users?.name || '')}</div>
+              <div class="muted" style="margin-top:4px;">Account: ${esc(w.account_name)} (${esc(w.bank_name || w.bank || '')} - ${esc(w.account_number)})</div>
+              <div class="muted">VibezEarn Name: ${esc(w.users?.name || w.name || '')}</div>
               ${w.status === 'pending' ? `
                 <div style="display:flex;gap:8px;margin-top:10px;">
                   <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
