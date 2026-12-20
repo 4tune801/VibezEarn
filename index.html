@@ -985,7 +985,7 @@
       const bank = document.getElementById('w-bank').value;
       const accountNumber = document.getElementById('w-acc-num').value.trim();
       const accountName = document.getElementById('w-acc-name').value.trim();
-      if (amount < 100) return setBanner('Minimum withdrawal is ₦100.', 'error');
+      if (amount < 500) return setBanner('Minimum withdrawal is ₦500.', 'error');
 
       try {
         await refreshUserFromDb();
@@ -1062,18 +1062,44 @@
         const wasPending = w && String(w.status || '').trim().toLowerCase() === 'pending';
         if (fetchErr || !wasPending) return setBanner('Withdrawal not pending or not found.', 'error');
 
-        const { error: updErr } = await sb.from('withdrawals').update({ status: decision }).eq('id', wId);
+        const { data: updRows, error: updErr } = await sb
+          .from('withdrawals')
+          .update({ status: decision })
+          .eq('id', wId)
+          .select();
         if (updErr) throw updErr;
+        if (!updRows || updRows.length === 0) {
+          throw new Error('Could not update withdrawal status.');
+        }
 
         if (decision === 'approved' && wasPending) {
-          const { data: uRows, error: uErr } = await sb.from('users').select('*').eq('id', w.user_id).limit(1);
-          if (uErr) throw uErr;
-          const u = uRows && uRows[0];
+          let u = null;
+          if (w.user_id) {
+            const { data: uRows, error: uErr } = await sb.from('users').select('*').eq('id', w.user_id).limit(1);
+            if (uErr) throw uErr;
+            u = uRows && uRows[0];
+          }
+          if (!u && w.user_phone) {
+            const { data: uRows } = await sb.from('users').select('*').eq('phone', w.user_phone).limit(1);
+            u = uRows && uRows[0];
+          }
+          if (!u && w.name) {
+            const { data: uRows } = await sb.from('users').select('*').eq('name', w.name).limit(1);
+            u = uRows && uRows[0];
+          }
           if (u) {
             const col = getBalanceColumn(u);
-            const newBal = Math.max(0, getUserBalance(u) - Number(w.amount));
-            const { error: balUpdErr } = await sb.from('users').update({ [col]: newBal }).eq('id', w.user_id);
+            const currentUserBal = Number(u[col] ?? getUserBalance(u) ?? 0);
+            const newBal = Math.max(0, currentUserBal - Number(w.amount || 0));
+            const { data: balRows, error: balUpdErr } = await sb
+              .from('users')
+              .update({ [col]: newBal })
+              .eq('id', u.id)
+              .select();
             if (balUpdErr) throw balUpdErr;
+            if (!balRows || balRows.length === 0) {
+              throw new Error('Could not deduct user balance.');
+            }
           }
         }
 
@@ -1344,7 +1370,7 @@
         <div class="card card-highlight">
           <div style="display:flex;justify-content:space-between;font-size:12px;">
             <span class="purple-text">Earnings Balance (Withdrawable)</span>
-            <span class="muted">Min ₦100</span>
+            <span class="muted">Min ₦500</span>
           </div>
           <p style="font-size:28px;font-weight:900;margin:8px 0 12px;">${formatNaira(getUserBalance(u))}</p>
           <button class="btn btn-sm" onclick="navigate('withdraw')">Withdraw to OPay / Bank</button>
@@ -1376,7 +1402,7 @@
         </div>
 
         <form class="card" onsubmit="handleWithdraw(event)">
-          <div class="field"><label class="field-label">Amount (Min ₦100)</label><input id="w-amount" class="input" type="number" min="100" required value="100" /></div>
+          <div class="field"><label class="field-label">Amount (Min ₦500)</label><input id="w-amount" class="input" type="number" min="500" required value="500" /></div>
           <div class="field"><label class="field-label">OPay / Bank</label><select id="w-bank" class="select">${NIGERIAN_BANKS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}</select></div>
           <div class="field"><label class="field-label">10-Digit Account Number</label><input id="w-acc-num" class="input" type="text" maxlength="10" required placeholder="8012345678" /></div>
           <div class="field"><label class="field-label">Account Name (Must match ${esc(u.name)})</label><input id="w-acc-name" class="input" type="text" required value="${esc(u.name)}" /></div>
@@ -1461,7 +1487,7 @@
                 ${isPending ? `
                   <div style="display:flex;gap:8px;margin-top:10px;">
                     <button class="btn btn-sm btn-green" onclick="adminReviewWithdrawal('${w.id}', 'approved')">Approve Payout</button>
-                    <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject & Refund</button>
+                    <button class="btn btn-sm btn-red" onclick="adminReviewWithdrawal('${w.id}', 'rejected')">Reject</button>
                   </div>
                 ` : ''}
               </div>
